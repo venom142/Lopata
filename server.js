@@ -200,13 +200,13 @@ async function telegramCall(method, payload, timeoutMs = 35000) {
 async function handleTelegramUpdate(update) {
   const message = update.message;
   if (!message?.text || !message.chat?.id) return;
-  const command = message.text.trim().split(/\\s+/, 1)[0].split("@")[0].toLowerCase();
+  const command = message.text.trim().split(/\s+/, 1)[0].split("@")[0].toLowerCase();
 
   if (command === "/start" || command === "/start@lopata_challenge_bot") {
     const firstName = message.from?.first_name || "Игрок";
     await telegramCall("sendMessage", {
       chat_id: message.chat.id,
-      text: "Привет, " + firstName + "! 👋\\n\\nДобро пожаловать в «Лопата Челлендж»! 🪓\\nПопадай по движущейся цели, набирай серию попаданий и соревнуйся в таблице лидеров.\\n\\nНажми кнопку ниже, чтобы начать игру:",
+      text: "Привет, " + firstName + "! 👋\n\nДобро пожаловать в «Лопата Челлендж»! 🪓\nПопадай по движущейся цели, набирай серию попаданий и соревнуйся в таблице лидеров.\n\nНажми кнопку ниже, чтобы начать игру:",
       reply_markup: {
         inline_keyboard: [[{
           text: "🎮 Играть",
@@ -220,7 +220,7 @@ async function handleTelegramUpdate(update) {
   if (command === "/help") {
     await telegramCall("sendMessage", {
       chat_id: message.chat.id,
-      text: "Команды бота:\\n/start — открыть игру\\n/help — помощь\\n\\nИгру также можно открыть кнопкой «🎮 Играть»."
+      text: "Команды бота:\n/start — открыть игру\n/help — помощь\n\nИгру также можно открыть кнопкой «🎮 Играть»."
     });
   }
 }
