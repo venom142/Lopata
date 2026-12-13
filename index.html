@@ -20,7 +20,7 @@
 <div class="under"><select class="select" id="difficulty" aria-label="Сложность"><option value="easy">Легко</option><option value="normal" selected>Нормально</option><option value="hard">Сложно</option><option value="expert">Эксперт</option></select><div><button class="mini" id="sound">🔊 Звук</button> <button class="mini" id="pause">Ⅱ Пауза</button> <button class="mini" id="restart">↻</button></div></div>
 <p class="hint">Следи за целью и нажми «УДАРИТЬ», когда она окажется под лопатой. Кнопки ◀ ▶ помогают сместить прицел.</p>
 </section>
-<section id="rating" class="page"><div class="card"><h2>🏆 Рейтинг на этом устройстве</h2><p class="muted" style="font-size:12px">В бета 0.1 показываются результаты, сохранённые в этом браузере. Общий онлайн-рейтинг появится после подключения сервера.</p><div id="leaderboard" class="empty">Пока нет завершённых результатов. Сыграй первый раунд!</div></div></section>
+<section id="rating" class="page"><div class="card"><h2>🌍 Общий онлайн-рейтинг</h2><p class="muted" style="font-size:12px">Игроки Telegram · рейтинг синхронизируется с сервером.</p><div id="serverStatus" class="notice">Подключаемся к серверу…</div><div id="leaderboard" class="empty">Загружаем рейтинг…</div></div></section>
 <section id="profile" class="page"><div class="card"><div class="profile-head"><div class="avatar" id="avatar">👤</div><div><strong id="playerName">Игрок</strong><div class="muted" id="playerTag" style="font-size:11px">Локальный профиль · Beta</div></div></div></div><div class="card"><h2>📊 Твоя статистика</h2><div class="grid2"><div class="metric"><strong id="pHits">0</strong><span>Всего попаданий</span></div><div class="metric"><strong id="pMisses">0</strong><span>Всего промахов</span></div><div class="metric"><strong id="pBest">0</strong><span>Лучшая серия</span></div><div class="metric"><strong id="pAccuracy">0%</strong><span>Точность</span></div></div></div><div class="card"><h2>⚙️ Профиль</h2><label class="muted" for="nickname">Имя игрока</label><div style="display:flex;gap:8px;margin-top:8px"><input id="nickname" maxlength="20" placeholder="Введи ник" style="flex:1;min-width:0;background:#0f1e30;border:1px solid #35516d;border-radius:10px;padding:11px;color:white"><button class="mini" id="saveName">Сохранить</button></div></div></section>
 <section id="achievements" class="page"><div class="card"><h2>🏅 Достижения</h2><div id="achievementList"></div></div></section>
 <div class="footer">SHOVEL CHALLENGE · BETA 0.1 · Демо-версия</div></main><div class="toast" id="toast"></div>
@@ -32,7 +32,7 @@ let data;try{data={...defaults,...JSON.parse(localStorage.getItem(key)||'{}')}}c
 const tg=window.Telegram?.WebApp; if(tg){try{tg.ready();tg.expand();const u=tg.initDataUnsafe?.user;if(u){data.name=data.name==='Игрок'?(u.first_name||'Игрок'):data.name;window.__tgUser=u;}}catch{}}
 let streak=0,targetX=50,dir=1,aimX=50,running=true,paused=false,busy=false,knocked=false,soundOn=true,raf=0,last=0,elapsed=0,roundHits=0,roundMiss=0;
 const speeds={easy:13,normal:20,hard:29,expert:39};let speed=speeds.normal;
-function save(){localStorage.setItem(key,JSON.stringify(data));renderStats()}
+function save(){localStorage.setItem(key,JSON.stringify(data));renderStats();syncToServer()}
 function renderStats(){ $('hits').textContent=roundHits;$('streak').textContent=streak;$('misses').textContent=roundMiss;$('pHits').textContent=data.hits;$('pMisses').textContent=data.misses;$('pBest').textContent=data.best;$('pAccuracy').textContent=(data.hits+data.misses?Math.round(data.hits/(data.hits+data.misses)*100):0)+'%';$('playerName').textContent=data.name;$('nickname').value=data.name;}
 function toast(t){const el=$('toast');el.textContent=t;el.classList.add('show');setTimeout(()=>el.classList.remove('show'),1500)}
 function beep(freq=500,dur=.08){if(!soundOn)return;try{const c=new(window.AudioContext||window.webkitAudioContext)(),o=c.createOscillator(),g=c.createGain();o.frequency.value=freq;o.connect(g);g.connect(c.destination);g.gain.value=.045;o.start();g.gain.exponentialRampToValueAtTime(.001,c.currentTime+dur);o.stop(c.currentTime+dur)}catch{}}
@@ -48,12 +48,30 @@ $('restart').onclick=()=>{roundHits=0;roundMiss=0;streak=0;aimX=50;targetX=50;di
 $('sound').onclick=()=>{soundOn=!soundOn;$('sound').textContent=soundOn?'🔊 Звук':'🔇 Без звука';if(soundOn)beep()};
 $('saveName').onclick=()=>{const n=$('nickname').value.trim().slice(0,20);if(n){data.name=n;save();toast('Имя сохранено')}};
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id===b.dataset.page));if(b.dataset.page==='rating')renderRating();if(b.dataset.page==='achievements')renderAchievements()});
-function renderRating(){const el=$('leaderboard');if(!data.records.length){el.className='empty';el.textContent='Пока нет завершённых результатов. Сыграй первый раунд!';return}el.className='';const best=[...data.records].sort((a,b)=>b.hits-a.hits||b.best-a.best)[0];el.innerHTML='<div class="row"><span>Твой лучший раунд</span><span class="pill">ЛОКАЛЬНО</span></div><div class="row"><b>Попадания</b><strong>'+best.hits+'</strong></div><div class="row"><b>Промахи</b><strong>'+best.misses+'</strong></div><div class="row"><b>Серия в конце раунда</b><strong>'+best.best+'</strong></div><div class="row"><b>Сыграно раундов</b><strong>'+data.records.length+'</strong></div>'}
+const API_URL='https://lopata-challenge-api.onrender.com';
+let syncBusy=false;
+function telegramInitData(){return tg?.initData||''}
+async function syncToServer(){
+  const initData=telegramInitData();if(!initData||syncBusy)return;syncBusy=true;
+  try{const r=await fetch(API_URL+'/api/sync',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData,stats:{nickname:data.name,hits:data.hits,misses:data.misses,best:data.best}})});const j=await r.json();if(!r.ok)throw new Error(j.error||'Ошибка синхронизации');const status=$('serverStatus');if(status)status.textContent='✅ Прогресс сохранён в общей базе данных';renderRating()}
+  catch(e){const status=$('serverStatus');if(status)status.textContent='⚠️ Не удалось синхронизировать: '+e.message}
+  finally{syncBusy=false}
+}
+async function loadServerProfile(){
+  const initData=telegramInitData();if(!initData)return;
+  try{const r=await fetch(API_URL+'/api/me',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData})});const j=await r.json();if(!r.ok)throw new Error(j.error||'Ошибка профиля');if(j.user&&data.name==='Игрок'&&j.user.nickname){data.name=j.user.nickname;localStorage.setItem(key,JSON.stringify(data));renderStats()}$('playerTag').textContent='Telegram · аккаунт синхронизирован';$('serverStatus').textContent='✅ Telegram подключён · данные загружаются из базы'}
+  catch(e){$('serverStatus').textContent='⚠️ '+e.message}
+}
+async function renderRating(){
+  const el=$('leaderboard'),status=$('serverStatus');el.className='empty';el.textContent='Загружаем общий рейтинг…';
+  try{const r=await fetch(API_URL+'/api/leaderboard');const j=await r.json();if(!r.ok)throw new Error(j.error||'Сервер недоступен');el.className='';if(!j.players.length){el.className='empty';el.textContent='Пока нет игроков. Открой игру через Telegram и сыграй первым!';return}el.replaceChildren();j.players.forEach((p,i)=>{const row=document.createElement('div');row.className='row';const left=document.createElement('span');left.textContent=(i===0?'🥇 ':i===1?'🥈 ':i===2?'🥉 ':'#'+(i+1)+' ')+(p.nickname||p.first_name||'Игрок');const right=document.createElement('strong');right.textContent=(Number(p.total_hits)||0)+' попад.';row.append(left,right);el.appendChild(row)});if(status)status.textContent='🌍 Общий рейтинг · данные с сервера'}
+  catch(e){el.className='empty';el.textContent='Сервер пока недоступен. Попробуй обновить позже.';if(status)status.textContent='⚠️ Нет соединения с сервером'}
+}
 const achievements=[['first','🎯','Первое попадание',()=>data.hits>=1],['ten','🥉','10 попаданий',()=>data.hits>=10],['fifty','🥈','50 попаданий',()=>data.hits>=50],['hundred','🥇','100 попаданий',()=>data.hits>=100],['streak5','🔥','Серия ×5',()=>data.best>=5],['streak10','💥','Серия ×10',()=>data.best>=10],['rounds10','🎮','10 раундов',()=>data.rounds>=10]];
 function checkAchievements(){for(const a of achievements)if(a[3]()&&!data.achievements.includes(a[0])){data.achievements.push(a[0]);toast('Новое достижение: '+a[2])}save()}
 function renderAchievements(){$('achievementList').innerHTML=achievements.map(a=>'<div class="row"><span>'+a[1]+' '+a[2]+'</span><span class="pill">'+(data.achievements.includes(a[0])?'ПОЛУЧЕНО':'ЗАКРЫТО')+'</span></div>').join('')}
 const u=window.__tgUser;if(u){$('playerTag').textContent='Telegram · ID '+u.id;if(u.photo_url)$('avatar').innerHTML='<img src="'+u.photo_url.replace(/"/g,'')+'" alt="">';else $('avatar').textContent=(u.first_name||'И').slice(0,1).toUpperCase()}
-renderStats();renderAchievements();speed=speeds[$('difficulty').value];raf=requestAnimationFrame(animate);
+renderStats();renderAchievements();speed=speeds[$('difficulty').value];raf=requestAnimationFrame(animate);loadServerProfile();renderRating();
 window.addEventListener('keydown',e=>{if(e.key==='ArrowLeft')$('left').click();if(e.key==='ArrowRight')$('right').click();if(e.code==='Space'){e.preventDefault();$('strike').click()}});
 })();
 </script></body></html>
