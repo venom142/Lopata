@@ -59,7 +59,7 @@ async function syncToServer(){
 }
 async function loadServerProfile(){
   const initData=telegramInitData();if(!initData)return;
-  try{const r=await fetch(API_URL+'/api/me',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData})});const j=await r.json();if(!r.ok)throw new Error(j.error||'Ошибка профиля');if(j.user&&data.name==='Игрок'&&j.user.nickname){data.name=j.user.nickname;localStorage.setItem(key,JSON.stringify(data));renderStats()}$('playerTag').textContent='Telegram · аккаунт синхронизирован';$('serverStatus').textContent='✅ Telegram подключён · данные загружаются из базы'}
+  try{const r=await fetch(API_URL+'/api/me',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData})});const j=await r.json();if(!r.ok)throw new Error(j.error||'Ошибка профиля');if(j.user){data.hits=Math.max(data.hits,Number(j.user.total_hits)||0);data.misses=Math.max(data.misses,Number(j.user.total_misses)||0);data.best=Math.max(data.best,Number(j.user.best_streak)||0);if(data.name==='Игрок'&&j.user.nickname)data.name=j.user.nickname;localStorage.setItem(key,JSON.stringify(data));renderStats()}$('playerTag').textContent='Telegram · аккаунт синхронизирован';$('serverStatus').textContent='✅ Telegram подключён · данные загружаются из базы'}
   catch(e){$('serverStatus').textContent='⚠️ '+e.message}
 }
 async function renderRating(){
