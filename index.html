@@ -69,17 +69,14 @@ function hit(){
       setTimeout(()=>{
         $('target').classList.remove('knocked');
         knocked=false;
-        if(!paused){
-          $('stateLabel').textContent='ГОТОВ К УДАРУ';
-          $('strike').disabled=false;
-          $('left').disabled=false;$('right').disabled=false;
-        }
+        if(!paused)$('stateLabel').textContent='ГОТОВ К УДАРУ';
+        updateControls();
       },1500);
     }else{
       roundMiss++;data.misses++;streak=0;
       $('stateLabel').textContent='МИМО! ПОПРОБУЙ ЕЩЁ';
       beep(150,.18);
-      if(!paused){$('strike').disabled=false;$('left').disabled=false;$('right').disabled=false;}
+      updateControls();
     }
 
     data.rounds++;
@@ -88,12 +85,24 @@ function hit(){
     save();checkAchievements();
     sh.classList.remove('drop');
     busy=false;
+    updateControls();
     renderStats();
   },490);
 }
 $('strike').onclick=hit;
 $('difficulty').onchange=e=>{speed=speeds[e.target.value];toast('Сложность: '+e.target.options[e.target.selectedIndex].text)};
-$('pause').onclick=()=>{paused=!paused;$('pause').textContent=paused?'▶ Продолжить':'Ⅱ Пауза';$('stateLabel').textContent=paused?'ПАУЗА':'ГОТОВ К УДАРУ';$('strike').disabled=paused||busy;$('left').disabled=paused;$('right').disabled=paused};
+function updateControls(){
+  const locked=paused||busy||knocked;
+  $('strike').disabled=locked;
+  $('left').disabled=locked;
+  $('right').disabled=locked;
+}
+$('pause').onclick=()=>{
+  paused=!paused;
+  $('pause').textContent=paused?'▶ Продолжить':'Ⅱ Пауза';
+  $('stateLabel').textContent=paused?'ПАУЗА':(knocked?'💫 ПЕРСОНАЖ УПАЛ!':(busy?'ЛОПАТА ЛЕТИТ…':'ГОТОВ К УДАРУ'));
+  updateControls();
+};
 $('sound').onclick=()=>{soundOn=!soundOn;$('sound').textContent=soundOn?'🔊 Звук':'🔇 Без звука';if(soundOn)beep()};
 $('saveName').onclick=()=>{const n=$('nickname').value.trim().slice(0,20);if(n){data.name=n;save();toast('Имя сохранено')}};
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id===b.dataset.page));if(b.dataset.page==='rating')renderRating();if(b.dataset.page==='achievements')renderAchievements()});
