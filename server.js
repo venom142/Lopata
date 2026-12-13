@@ -225,54 +225,93 @@ async function handleTelegramUpdate(update) {
   }
 }
 
+let shuttingDown = false;
+process.once("SIGTERM", () => { shuttingDown = true; console.log("SIGTERM received; stopping Telegram polling."); });
+process.once("SIGINT", () => { shuttingDown = true; console.log("SIGINT received; stopping Telegram polling."); });
+
 async function startTelegramPolling() {
   if (!BOT_TOKEN) {
     console.warn("Telegram bot polling skipped: TELEGRAM_BOT_TOKEN is missing.");
     return;
   }
 
+  // A PostgreSQL advisory lock guarantees that only one Render instance polls Telegram.
+  let lockClient;
   try {
-    await telegramCall("setChatMenuButton", {
-      menu_button: {
-        type: "web_app",
-        text: "Играть",
-        web_app: { url: WEB_APP_URL }
-      }
-    }, 10000);
-    console.log("Telegram Web App menu button configured.");
+    lockClient = await pool.connect();
+    const lockResult = await lockClient.query(
+      "SELECT pg_try_advisory_lock($1) AS locked",
+      [20261214]
+    );
+    if (!lockResult.rows[0]?.locked) {
+      console.log("Telegram polling skipped: another instance owns the database lock.");
+      lockClient.release();
+      return;
+    }
+    console.log("Telegram polling lock acquired.");
   } catch (error) {
-    console.error("Could not configure Telegram menu button:", error.message);
+    if (lockClient) lockClient.release();
+    console.error("Could not acquire Telegram polling lock:", error.message);
+    return;
   }
 
-  let offset = 0;
-  let delay = 1000;
-  console.log("Telegram bot polling started.");
+  lockClient.on("error", error => {
+    console.error("Telegram polling lock connection lost:", error.message);
+    shuttingDown = true;
+  });
 
-  while (true) {
+  try {
     try {
-      const updates = await telegramCall("getUpdates", {
-        offset,
-        timeout: 25,
-        allowed_updates: ["message"]
-      }, 35000);
-
-      delay = 1000;
-      for (const update of updates) {
-        offset = update.update_id + 1;
-        try {
-          await handleTelegramUpdate(update);
-        } catch (error) {
-          console.error("Telegram update " + update.update_id + " failed:", error.message);
+      await telegramCall("setChatMenuButton", {
+        menu_button: {
+          type: "web_app",
+          text: "Играть",
+          web_app: { url: WEB_APP_URL }
         }
-      }
+      }, 10000);
+      console.log("Telegram Web App menu button configured.");
     } catch (error) {
-      console.error("Telegram polling error:", error.message);
-      await new Promise(resolve => setTimeout(resolve, delay));
-      delay = Math.min(delay * 2, 30000);
+      console.error("Could not configure Telegram menu button:", error.message);
     }
+
+    let offset = 0;
+    let delay = 1000;
+    console.log("Telegram bot polling started.");
+
+    while (!shuttingDown) {
+      try {
+        const updates = await telegramCall("getUpdates", {
+          offset,
+          timeout: 25,
+          allowed_updates: ["message"]
+        }, 35000);
+
+        delay = 1000;
+        for (const update of updates) {
+          offset = update.update_id + 1;
+          try {
+            await handleTelegramUpdate(update);
+          } catch (error) {
+            console.error("Telegram update " + update.update_id + " failed:", error.message);
+          }
+        }
+      } catch (error) {
+        if (shuttingDown) break;
+        console.error("Telegram polling error:", error.message);
+        await new Promise(resolve => setTimeout(resolve, delay));
+        delay = Math.min(delay * 2, 30000);
+      }
+    }
+  } finally {
+    try {
+      await lockClient.query("SELECT pg_advisory_unlock($1)", [20261214]);
+      console.log("Telegram polling lock released.");
+    } catch (error) {
+      console.error("Could not release Telegram polling lock:", error.message);
+    }
+    lockClient.release();
   }
 }
-
 initDb().then(() => {
   app.listen(PORT, "0.0.0.0", () => {
     console.log("Lopata API listening on " + PORT);
