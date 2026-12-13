@@ -236,24 +236,31 @@ async function startTelegramPolling() {
   }
 
   // A PostgreSQL advisory lock guarantees that only one Render instance polls Telegram.
+  // During zero-downtime deploys the old instance may still own the lock briefly.
+  // Keep retrying so the new instance starts polling as soon as the old one exits.
   let lockClient;
-  try {
-    lockClient = await pool.connect();
-    const lockResult = await lockClient.query(
-      "SELECT pg_try_advisory_lock($1) AS locked",
-      [20261214]
-    );
-    if (!lockResult.rows[0]?.locked) {
-      console.log("Telegram polling skipped: another instance owns the database lock.");
+  while (!shuttingDown) {
+    try {
+      lockClient = await pool.connect();
+      const lockResult = await lockClient.query(
+        "SELECT pg_try_advisory_lock($1) AS locked",
+        [20261214]
+      );
+      if (lockResult.rows[0]?.locked) {
+        console.log("Telegram polling lock acquired.");
+        break;
+      }
+      console.log("Telegram polling lock is busy; retrying in 5 seconds.");
       lockClient.release();
-      return;
+      lockClient = null;
+    } catch (error) {
+      if (lockClient) lockClient.release();
+      lockClient = null;
+      console.error("Could not acquire Telegram polling lock:", error.message);
     }
-    console.log("Telegram polling lock acquired.");
-  } catch (error) {
-    if (lockClient) lockClient.release();
-    console.error("Could not acquire Telegram polling lock:", error.message);
-    return;
+    await new Promise(resolve => setTimeout(resolve, 5000));
   }
+  if (shuttingDown) return;
 
   lockClient.on("error", error => {
     console.error("Telegram polling lock connection lost:", error.message);
