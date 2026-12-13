@@ -1,0 +1,27 @@
+services:
+  - type: web
+    name: lopata-challenge-api
+    runtime: node
+    plan: free
+    region: frankfurt
+    branch: main
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: lopata-challenge-db
+          property: connectionString
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+
+databases:
+  - name: lopata-challenge-db
+    databaseName: lopata_challenge_db
+    user: lopata_challenge_db_user
+    plan: free
+    region: frankfurt
+    postgresMajorVersion: 18
