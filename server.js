@@ -179,8 +179,105 @@ app.use((error, _req, res, _next) => {
   res.status(500).json({ error: "Internal server error." });
 });
 
+const WEB_APP_URL = "https://venom142.github.io/Lopata/";
+const TELEGRAM_API = BOT_TOKEN ? "https://api.telegram.org/bot" + BOT_TOKEN : null;
+
+async function telegramCall(method, payload, timeoutMs = 35000) {
+  if (!TELEGRAM_API) throw new Error("TELEGRAM_BOT_TOKEN is not configured.");
+  const response = await fetch(TELEGRAM_API + "/" + method, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+    signal: AbortSignal.timeout(timeoutMs)
+  });
+  const data = await response.json();
+  if (!response.ok || !data.ok) {
+    throw new Error(data.description || ("Telegram API error " + response.status));
+  }
+  return data.result;
+}
+
+async function handleTelegramUpdate(update) {
+  const message = update.message;
+  if (!message?.text || !message.chat?.id) return;
+  const command = message.text.trim().split(/\\s+/, 1)[0].split("@")[0].toLowerCase();
+
+  if (command === "/start" || command === "/start@lopata_challenge_bot") {
+    const firstName = message.from?.first_name || "Игрок";
+    await telegramCall("sendMessage", {
+      chat_id: message.chat.id,
+      text: "Привет, " + firstName + "! 👋\\n\\nДобро пожаловать в «Лопата Челлендж»! 🪓\\nПопадай по движущейся цели, набирай серию попаданий и соревнуйся в таблице лидеров.\\n\\nНажми кнопку ниже, чтобы начать игру:",
+      reply_markup: {
+        inline_keyboard: [[{
+          text: "🎮 Играть",
+          web_app: { url: WEB_APP_URL }
+        }]]
+      }
+    });
+    return;
+  }
+
+  if (command === "/help") {
+    await telegramCall("sendMessage", {
+      chat_id: message.chat.id,
+      text: "Команды бота:\\n/start — открыть игру\\n/help — помощь\\n\\nИгру также можно открыть кнопкой «🎮 Играть»."
+    });
+  }
+}
+
+async function startTelegramPolling() {
+  if (!BOT_TOKEN) {
+    console.warn("Telegram bot polling skipped: TELEGRAM_BOT_TOKEN is missing.");
+    return;
+  }
+
+  try {
+    await telegramCall("setChatMenuButton", {
+      menu_button: {
+        type: "web_app",
+        text: "Играть",
+        web_app: { url: WEB_APP_URL }
+      }
+    }, 10000);
+    console.log("Telegram Web App menu button configured.");
+  } catch (error) {
+    console.error("Could not configure Telegram menu button:", error.message);
+  }
+
+  let offset = 0;
+  let delay = 1000;
+  console.log("Telegram bot polling started.");
+
+  while (true) {
+    try {
+      const updates = await telegramCall("getUpdates", {
+        offset,
+        timeout: 25,
+        allowed_updates: ["message"]
+      }, 35000);
+
+      delay = 1000;
+      for (const update of updates) {
+        offset = update.update_id + 1;
+        try {
+          await handleTelegramUpdate(update);
+        } catch (error) {
+          console.error("Telegram update " + update.update_id + " failed:", error.message);
+        }
+      }
+    } catch (error) {
+      console.error("Telegram polling error:", error.message);
+      await new Promise(resolve => setTimeout(resolve, delay));
+      delay = Math.min(delay * 2, 30000);
+    }
+  }
+}
+
 initDb().then(() => {
-  app.listen(PORT, "0.0.0.0", () => console.log("Lopata API listening on " + PORT));
+  app.listen(PORT, "0.0.0.0", () => {
+    console.log("Lopata API listening on " + PORT);
+    startTelegramPolling().catch(error => console.error("Telegram bot stopped:", error.message));
+  });
 }).catch(error => {
   console.error("Database initialization failed:", error);
   process.exit(1);
