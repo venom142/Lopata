@@ -38,9 +38,59 @@ function toast(t){const el=$('toast');el.textContent=t;el.classList.add('show');
 function beep(freq=500,dur=.08){if(!soundOn)return;try{const c=new(window.AudioContext||window.webkitAudioContext)(),o=c.createOscillator(),g=c.createGain();o.frequency.value=freq;o.connect(g);g.connect(c.destination);g.gain.value=.045;o.start();g.gain.exponentialRampToValueAtTime(.001,c.currentTime+dur);o.stop(c.currentTime+dur)}catch{}}
 function animate(t){if(!running)return;if(!last)last=t;let dt=Math.min((t-last)/1000,.04);last=t;if(!paused&&!busy&&!knocked){targetX+=dir*speed*dt;if(targetX>92){targetX=92;dir=-1}else if(targetX<8){targetX=8;dir=1}$('target').style.left=targetX+'%';$('shovel').style.left=aimX+'%';$('aimline').style.left=aimX+'%'}raf=requestAnimationFrame(animate)}
 function setAim(v){aimX=Math.max(5,Math.min(95,aimX+v));$('shovel').style.left=aimX+'%';$('aimline').style.left=aimX+'%'}
-$('left').onclick=()=>{if(!paused&&!busy){setAim(-5);beep(300,.04)}};$('right').onclick=()=>{if(!paused&&!busy){setAim(5);beep(340,.04)}};
-function hit(){if(paused||busy)return;busy=true;const sh=$('shovel');sh.classList.remove('drop');void sh.offsetWidth;sh.classList.add('drop');$('stateLabel').textContent='ЛОПАТА ЛЕТИТ…';$('strike').disabled=true;beep(220,.12);
-setTimeout(()=>{const diff=Math.abs(targetX-aimX);const tolerance={easy:12,normal:9,hard:7,expert:5}[$('difficulty').value];const ok=diff<=tolerance;const fx=$('hitfx');fx.textContent=ok?'ПОПАЛ!':'МИМО!';fx.style.color=ok?'#9affc6':'#ff9ca2';fx.classList.remove('show');void fx.offsetWidth;fx.classList.add('show');if(ok){roundHits++;data.hits++;streak++;data.best=Math.max(data.best,streak);knocked=true;$('target').classList.add('knocked');$('stateLabel').textContent='💫 ПЕРСОНАЖ УПАЛ!';beep(760,.15);setTimeout(()=>{$('target').classList.remove('knocked');knocked=false},1350)}else{roundMiss++;data.misses++;streak=0;$('stateLabel').textContent='МИМО! ПОПРОБУЙ ЕЩЁ';beep(150,.18)}data.rounds++;data.records.push({hits:roundHits,misses:roundMiss,best:streak,at:Date.now()});data.records=data.records.slice(-20);save();checkAchievements();sh.classList.remove('drop');$('strike').disabled=false;busy=false;renderStats()},490)}
+$('left').onclick=()=>{if(!paused&&!busy&&!knocked){setAim(-5);beep(300,.04)}};$('right').onclick=()=>{if(!paused&&!busy&&!knocked){setAim(5);beep(340,.04)}};
+function hit(){
+  // A new throw is blocked while the character is falling or recovering.
+  if(paused||busy||knocked)return;
+  busy=true;
+  const sh=$('shovel');
+  sh.classList.remove('drop');void sh.offsetWidth;sh.classList.add('drop');
+  $('stateLabel').textContent='ЛОПАТА ЛЕТИТ…';
+  $('strike').disabled=true;
+  $('left').disabled=true;$('right').disabled=true;
+  beep(220,.12);
+
+  setTimeout(()=>{
+    const diff=Math.abs(targetX-aimX);
+    const tolerance={easy:12,normal:9,hard:7,expert:5}[$('difficulty').value];
+    const ok=diff<=tolerance;
+    const fx=$('hitfx');
+    fx.textContent=ok?'ПОПАЛ!':'МИМО!';
+    fx.style.color=ok?'#9affc6':'#ff9ca2';
+    fx.classList.remove('show');void fx.offsetWidth;fx.classList.add('show');
+
+    if(ok){
+      roundHits++;data.hits++;streak++;data.best=Math.max(data.best,streak);
+      knocked=true;
+      $('target').classList.remove('knocked');void $('target').offsetWidth;$('target').classList.add('knocked');
+      $('stateLabel').textContent='💫 ПЕРСОНАЖ УПАЛ!';
+      beep(760,.15);
+      // Keep controls locked for the complete fall-and-recovery animation.
+      setTimeout(()=>{
+        $('target').classList.remove('knocked');
+        knocked=false;
+        if(!paused){
+          $('stateLabel').textContent='ГОТОВ К УДАРУ';
+          $('strike').disabled=false;
+          $('left').disabled=false;$('right').disabled=false;
+        }
+      },1500);
+    }else{
+      roundMiss++;data.misses++;streak=0;
+      $('stateLabel').textContent='МИМО! ПОПРОБУЙ ЕЩЁ';
+      beep(150,.18);
+      if(!paused){$('strike').disabled=false;$('left').disabled=false;$('right').disabled=false;}
+    }
+
+    data.rounds++;
+    data.records.push({hits:roundHits,misses:roundMiss,best:streak,at:Date.now()});
+    data.records=data.records.slice(-20);
+    save();checkAchievements();
+    sh.classList.remove('drop');
+    busy=false;
+    renderStats();
+  },490);
+}
 $('strike').onclick=hit;
 $('difficulty').onchange=e=>{speed=speeds[e.target.value];toast('Сложность: '+e.target.options[e.target.selectedIndex].text)};
 $('pause').onclick=()=>{paused=!paused;$('pause').textContent=paused?'▶ Продолжить':'Ⅱ Пауза';$('stateLabel').textContent=paused?'ПАУЗА':'ГОТОВ К УДАРУ';$('strike').disabled=paused||busy;$('left').disabled=paused;$('right').disabled=paused};
