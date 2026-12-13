@@ -83,9 +83,12 @@ function hit(){
     data.records.push({hits:roundHits,misses:roundMiss,best:streak,at:Date.now()});
     data.records=data.records.slice(-20);
     save();checkAchievements();
-    sh.classList.remove('drop');
-    busy=false;
-    updateControls();
+    // Keep the shovel at the end position for one extra second after its drop animation.
+    setTimeout(()=>{
+      sh.classList.remove('drop');
+      busy=false;
+      updateControls();
+    },1000);
     renderStats();
   },490);
 }
