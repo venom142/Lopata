@@ -224,3 +224,11 @@ export const ACHIEVEMENTS = [
 export type AchievementCode = (typeof ACHIEVEMENTS)[number]['code'];
 /** A round counts as "played" when it contains at least this many strikes. */
 export const MIN_STRIKES_FOR_ROUND = 10;
+
+
+/** One-time coin rewards for each achievement tier. */
+export const ACHIEVEMENT_REWARDS = { easy: 10, normal: 25, hard: 50, epic: 100, legendary: 200, secret: 300 } as const;
+export function achievementReward(code: string): number {
+  const achievement = ACHIEVEMENTS.find((item) => item.code === code);
+  return achievement ? ACHIEVEMENT_REWARDS[achievement.tier] : 0;
+}
