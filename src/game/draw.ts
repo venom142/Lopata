@@ -24,34 +24,51 @@ export interface Scene {
 }
 
 /* -------------------------------------------------------------- background */
-export function makeBackground(pxW: number, pxH: number): HTMLCanvasElement {
+export function makeBackground(pxW: number, pxH: number, theme = 'bg_basic'): HTMLCanvasElement {
+  const palettes: Record<string, [string, string, string, string, string, string, string, string]> = {
+    bg_cosmos: ['#090d2c','#20245b','#6270a8','#29325c','#1a2048','#080d25','#121a3b','#080d20'],
+    bg_city: ['#101b35','#334a70','#e59b68','#39475a','#283448','#101827','#263044','#111927'],
+    bg_lava: ['#310d12','#7d241c','#ff9a45','#b74c20','#752514','#301016','#592018','#210b10'],
+    bg_winter: ['#527fa9','#a8d8f0','#f2fbff','#c8e8f7','#91c6e2','#456d8a','#6d9fba','#35576e'],
+    bg_neon: ['#170b3b','#48236f','#ff75df','#4b2368','#28164e','#110b2a','#25103c','#0c0820'],
+    bg_forest: ['#102f27','#397653','#a7d879','#3e7541','#285333','#102d24','#1c422f','#0b211b'],
+    bg_ocean: ['#063b62','#087d9b','#8be8ef','#16849b','#086077','#052d50','#06475e','#04213b'],
+    bg_cyberpunk: ['#120e35','#3b1c65','#ff5db1','#54245f','#321947','#100b29','#241039','#09071c'],
+    bg_galaxy: ['#160d42','#4a277f','#d49aff','#542d80','#321b5b','#120a32','#25104c','#0a0620'],
+    bg_gold: ['#4c2b08','#a36b18','#ffe59a','#b7862d','#765018','#3a2108','#5b3b12','#251505'],
+  };
+  const p = palettes[theme] ?? ['#2a62e0','#3f95ee','#8fd3ff','#7bd23a','#4fae25','#2f7d1a','#8a4a22','#6a3314'];
   const c = document.createElement('canvas'); c.width = pxW; c.height = pxH;
   const g = c.getContext('2d')!; g.scale(pxW / W, pxH / H);
   const sky = g.createLinearGradient(0, 0, 0, GRASS_TOP);
-  sky.addColorStop(0, '#2a62e0'); sky.addColorStop(0.55, '#3f95ee'); sky.addColorStop(1, '#8fd3ff');
+  sky.addColorStop(0, p[0]); sky.addColorStop(0.55, p[1]); sky.addColorStop(1, p[2]);
   g.fillStyle = sky; g.fillRect(0, 0, W, GRASS_TOP + 2);
-  // grass band
   const gr = g.createLinearGradient(0, GRASS_TOP, 0, SOIL_TOP);
-  gr.addColorStop(0, '#7bd23a'); gr.addColorStop(0.25, '#4fae25'); gr.addColorStop(1, '#2f7d1a');
+  gr.addColorStop(0, p[3]); gr.addColorStop(0.25, p[4]); gr.addColorStop(1, p[5]);
   g.fillStyle = gr; g.fillRect(0, GRASS_TOP, W, SOIL_TOP - GRASS_TOP);
-  g.fillStyle = '#9be85a'; g.fillRect(0, GRASS_TOP, W, 2);
-  // grass tufts
-  g.fillStyle = '#5ec22d';
-  for (let x = 6; x < W; x += 17) {
-    const h = 5 + ((x * 7) % 4);
-    g.beginPath(); g.moveTo(x - 3, GRASS_TOP + 1); g.lineTo(x, GRASS_TOP - h); g.lineTo(x + 1.5, GRASS_TOP + 1); g.fill();
-    g.beginPath(); g.moveTo(x + 1, GRASS_TOP + 1); g.lineTo(x + 4.5, GRASS_TOP - h + 2); g.lineTo(x + 6, GRASS_TOP + 1); g.fill();
+  g.fillStyle = p[2]; g.fillRect(0, GRASS_TOP, W, 2);
+  if (theme === 'bg_basic' || !palettes[theme]) {
+    g.fillStyle = '#5ec22d';
+    for (let x = 6; x < W; x += 17) {
+      const h = 5 + ((x * 7) % 4);
+      g.beginPath(); g.moveTo(x - 3, GRASS_TOP + 1); g.lineTo(x, GRASS_TOP - h); g.lineTo(x + 1.5, GRASS_TOP + 1); g.fill();
+      g.beginPath(); g.moveTo(x + 1, GRASS_TOP + 1); g.lineTo(x + 4.5, GRASS_TOP - h + 2); g.lineTo(x + 6, GRASS_TOP + 1); g.fill();
+    }
   }
-  // soil
   const so = g.createLinearGradient(0, SOIL_TOP, 0, H);
-  so.addColorStop(0, '#8a4a22'); so.addColorStop(1, '#6a3314');
+  so.addColorStop(0, p[6]); so.addColorStop(1, p[7]);
   g.fillStyle = so; g.fillRect(0, SOIL_TOP, W, H - SOIL_TOP);
-  g.fillStyle = '#5a2a10'; g.fillRect(0, SOIL_TOP, W, 2);
-  g.fillStyle = 'rgba(60,25,8,0.55)';
-  const spots: [number, number, number, number][] = [[28, 205, 13, 5], [96, 220, 16, 6], [150, 207, 11, 4], [215, 224, 15, 5], [262, 207, 13, 5], [322, 221, 14, 5], [58, 230, 9, 3], [186, 232, 10, 3], [300, 235, 8, 3]];
-  for (const [x, y, rx, ry] of spots) { g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); g.fill(); }
-  g.fillStyle = 'rgba(255,200,140,0.12)';
-  for (let i = 0; i < 26; i++) { g.fillRect((i * 53) % W, SOIL_TOP + 6 + ((i * 29) % 40), 2, 2); }
+  g.fillStyle = p[7]; g.fillRect(0, SOIL_TOP, W, 2);
+  g.fillStyle = 'rgba(0,0,0,0.24)';
+  const spots: [number, number, number, number][] = [[28,205,13,5],[96,220,16,6],[150,207,11,4],[215,224,15,5],[262,207,13,5],[322,221,14,5],[58,230,9,3],[186,232,10,3],[300,235,8,3]];
+  for (const [x,y,rx,ry] of spots) { g.beginPath(); g.ellipse(x,y,rx,ry,0,0,Math.PI*2); g.fill(); }
+  if (theme.includes('cosmos') || theme === 'bg_galaxy') {
+    g.fillStyle = 'rgba(255,255,255,.8)';
+    for (let i=0;i<36;i++) { const x=(i*97)%W, y=8+((i*43)%145); g.fillRect(x,y, i%5===0?2:1, i%5===0?2:1); }
+  }
+  if (theme === 'bg_city' || theme === 'bg_cyberpunk') {
+    for (let i=0;i<12;i++) { const x=i*32, h=18+((i*19)%38); g.fillStyle=i%2?'rgba(5,10,25,.65)':'rgba(12,15,35,.72)'; g.fillRect(x,GRASS_TOP-h,24,h); g.fillStyle=theme==='bg_cyberpunk'?'#ff69c8':'#ffd18a'; for(let wy=GRASS_TOP-h+5;wy<GRASS_TOP-3;wy+=8)g.fillRect(x+5,wy,3,3); }
+  }
   return c;
 }
 
@@ -160,10 +177,18 @@ function star(g: CanvasRenderingContext2D, x: number, y: number, r: number, colo
 
 /* ------------------------------------------------------------------ shovel */
 function drawShovel(g: CanvasRenderingContext2D, x: number, y: number, skin: string) {
-  const colors = skin === 'shovel_gold' ? { shaft: '#8e6516', grip: '#ffdc66', blade: '#ffc928', edge: '#fff0a3' }
-    : skin === 'shovel_neon' ? { shaft: '#075e64', grip: '#44ffe5', blade: '#18d9c9', edge: '#bafff5' }
-    : skin === 'shovel_ice' ? { shaft: '#456b9a', grip: '#b9e8ff', blade: '#8bd9ff', edge: '#e5f8ff' }
-    : { shaft: '#2f3644', grip: '#aab3c2', blade: '#c3cad6', edge: '#eef2f9' };
+  const shovelPalettes: Record<string, { shaft: string; grip: string; blade: string; edge: string }> = {
+    shovel_gold: { shaft:'#8e6516',grip:'#ffdc66',blade:'#ffc928',edge:'#fff0a3' },
+    shovel_neon: { shaft:'#075e64',grip:'#44ffe5',blade:'#18d9c9',edge:'#bafff5' },
+    shovel_ice: { shaft:'#456b9a',grip:'#b9e8ff',blade:'#8bd9ff',edge:'#e5f8ff' },
+    shovel_military: { shaft:'#354322',grip:'#9eaa67',blade:'#667b3b',edge:'#c4d18a' },
+    shovel_lava: { shaft:'#692016',grip:'#ffb04a',blade:'#e84a20',edge:'#ffd07a' },
+    shovel_crystal: { shaft:'#4a3c91',grip:'#d9c8ff',blade:'#a98aff',edge:'#f2eaff' },
+    shovel_toxic: { shaft:'#31551b',grip:'#c8ff42',blade:'#85d92b',edge:'#e4ff9a' },
+    shovel_galaxy: { shaft:'#30205f',grip:'#c58aff',blade:'#754bd1',edge:'#e5caff' },
+    shovel_diamond: { shaft:'#477f9b',grip:'#f3ffff',blade:'#a9f0ff',edge:'#ffffff' },
+  };
+  const colors = shovelPalettes[skin] ?? { shaft:'#2f3644',grip:'#aab3c2',blade:'#c3cad6',edge:'#eef2f9' };
   const handleLen = 78;
   g.lineCap = 'round'; g.lineJoin = 'round';
   // shaft + T grip (outline then fill)
