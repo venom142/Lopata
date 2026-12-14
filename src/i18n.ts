@@ -67,6 +67,19 @@ const uk = {
   category_easy: 'Легкі', category_normal: 'Середні', category_hard: 'Складні', category_epic: 'Эпічні', category_legendary: 'Легендарні', category_secret: 'Секретні',
   tapToPlay: 'Торкніться, щоб увімкнути звук', roundNote: 'Раунд зараховується від 10 ударів',
   error: 'Помилка', reload: 'Оновити',
+  navShop: 'МАГАЗИН', coins: 'монет',
+  shopTitle: 'Магазин скинов', shopShovels: 'Лопаты', shopCharacters: 'Персонажи',
+  shopBought: 'Скин куплен', shopEquipped: 'Скин выбран', shopSelected: 'Выбрано', shopEquip: 'Надеть', shopFree: 'Забрать',
+  notEnoughCoins: 'Недостаточно монет', shopEarn: 'Монеты: +2 за попадание и +10 за завершённый раунд (от 10 ударов).',
+  skin_shovel_basic: 'Классическая', skin_shovel_basic_d: 'Обычная стальная лопата.',
+  skin_shovel_gold: 'Золотая', skin_shovel_gold_d: 'Золотистый блеск.',
+  skin_shovel_neon: 'Неоновая', skin_shovel_neon_d: 'Яркий бирюзовый стиль.',
+  skin_shovel_ice: 'Ледяная', skin_shovel_ice_d: 'Холодный голубой металл.',
+  skin_char_basic: 'Синий', skin_char_basic_d: 'Синяя форма персонажа.',
+  skin_char_camo: 'Камуфляж', skin_char_camo_d: 'Классическая камуфляжная форма.',
+  skin_char_gold: 'Золотой', skin_char_gold_d: 'Золотая форма и шлем.',
+  skin_char_neon: 'Неоновый', skin_char_neon_d: 'Бирюзовый неоновый образ',
+
 };
 const ru: typeof uk = {
   hits: 'Попаданий', streak: 'Серия', misses: 'Промахов', sound: 'Звук', restart: 'Рестарт', strike: 'Ударить',
@@ -133,6 +146,19 @@ const ru: typeof uk = {
   category_easy: 'Лёгкие', category_normal: 'Средние', category_hard: 'Сложные', category_epic: 'Эпические', category_legendary: 'Легендарные', category_secret: 'Секретные',
   tapToPlay: 'Нажмите, чтобы включить звук', roundNote: 'Раунд засчитывается от 10 ударов',
   error: 'Ошибка', reload: 'Обновить',
+  navShop: 'МАГАЗИН', coins: 'монет',
+  shopTitle: 'Магазин скинов', shopShovels: 'Лопаты', shopCharacters: 'Персонажи',
+  shopBought: 'Скин куплен', shopEquipped: 'Скин выбран', shopSelected: 'Выбрано', shopEquip: 'Надеть', shopFree: 'Забрать',
+  notEnoughCoins: 'Недостаточно монет', shopEarn: 'Монеты: +2 за попадание и +10 за завершённый раунд (от 10 ударов).',
+  skin_shovel_basic: 'Классическая', skin_shovel_basic_d: 'Обычная стальная лопата.',
+  skin_shovel_gold: 'Золотая', skin_shovel_gold_d: 'Золотистый блеск.',
+  skin_shovel_neon: 'Неоновая', skin_shovel_neon_d: 'Яркий бирюзовый стиль.',
+  skin_shovel_ice: 'Ледяная', skin_shovel_ice_d: 'Холодный голубой металл.',
+  skin_char_basic: 'Синий', skin_char_basic_d: 'Синяя форма персонажа.',
+  skin_char_camo: 'Камуфляж', skin_char_camo_d: 'Классическая камуфляжная форма.',
+  skin_char_gold: 'Золотой', skin_char_gold_d: 'Золотая форма и шлем.',
+  skin_char_neon: 'Неоновый', skin_char_neon_d: 'Бирюзовый неоновый образ',
+
 };
 
 export const DICT = { uk, ru };
