@@ -3,8 +3,8 @@ import { pool } from './db';
 
 /**
  * Minimal Telegram bot (long polling):
- *  - registers the Mini App as the bot's menu button (replaces the manual BotFather step)
- *  - answers /start with a "Play" button that opens the Mini App
+ *  - registers the Mini App as the bot's menu button
+ *  - answers /start with a game-themed welcome and a button that opens the Mini App
  * Enabled when WEBAPP_URL (or Render's RENDER_EXTERNAL_URL) is set.
  * A PostgreSQL advisory lock guarantees only one instance polls at a time (rolling deploys).
  */
@@ -22,8 +22,14 @@ async function tg<T = any>(method: string, body: Record<string, unknown> = {}, s
 }
 
 const TEXT: Record<string, { hello: string; play: string }> = {
-  uk: { hello: '⚒ Shovel Challenge — аркада на реакцію.\nПідведи лопату під ціль і вдар вчасно!', play: '⚒ Грати' },
-  ru: { hello: '⚒ Shovel Challenge — аркада на реакцию.\nПодведи лопату под цель и ударь вовремя!', play: '⚒ Играть' },
+  uk: {
+    hello: '⛏️ ЛОПАТА CHALLENGE\n\n🔥 Ласкаво просимо на арену!\n\nВлучай лопатою по персонажу, заробляй монети та прокачуйся!\n\n🪙 Заробляй монети за влучання.\n⛏️ Купуй нові лопати з бонусами.\n🎨 Відкривай унікальні фони.\n🏆 Виконуй досягнення та отримуй нагороди.\n👑 Змагайся за місце в ТОПі!\n\nГотовий перевірити свою влучність?\nТисни кнопку нижче та починай гру! ',
+    play: '⛏️ ГРАТИ',
+  },
+  ru: {
+    hello: '⛏️ ЛОПАТА CHALLENGE\n\n🔥 Добро пожаловать на арену!\n\nПопадай лопатой по персонажу, зарабатывай монеты и прокачивайся!\n\n🪙 Зарабатывай монеты за попадания.\n⛏️ Покупай новые лопаты с бонусами.\n🎨 Открывай уникальные фоны.\n🏆 Выполняй достижения и получай награды.\n👑 Соревнуйся за место в ТОПе!\n\nГотов проверить свою меткость?\nЖми кнопку ниже и начинай игру!',
+    play: '⛏️ ИГРАТЬ',
+  },
 };
 
 function handleUpdate(u: any, url: string) {
@@ -51,7 +57,7 @@ async function loop(url: string) {
       if (!got) { client.release(); await sleep(5000); continue; } // another instance is polling
       console.log('[bot] polling as the active instance');
       await tg('deleteWebhook', {}).catch(() => {});
-      await tg('setChatMenuButton', { menu_button: { type: 'web_app', text: '⚒ Грати', web_app: { url } } })
+      await tg('setChatMenuButton', { menu_button: { type: 'web_app', text: '⛏️ Играть', web_app: { url } } })
         .catch((e) => console.error('[bot] menu button', e.message));
       let offset = 0;
       for (;;) {
