@@ -20,9 +20,11 @@ CREATE TABLE IF NOT EXISTS user_stats (
   best_streak   INTEGER NOT NULL DEFAULT 0,
   rounds_played INTEGER NOT NULL DEFAULT 0,
   coins         INTEGER NOT NULL DEFAULT 0 CHECK (coins >= 0),
+  coin_bonus_remainder NUMERIC(8,4) NOT NULL DEFAULT 0 CHECK (coin_bonus_remainder >= 0 AND coin_bonus_remainder < 1),
   updated_at    TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 ALTER TABLE user_stats ADD COLUMN IF NOT EXISTS coins INTEGER NOT NULL DEFAULT 0 CHECK (coins >= 0);
+ALTER TABLE user_stats ADD COLUMN IF NOT EXISTS coin_bonus_remainder NUMERIC(8,4) NOT NULL DEFAULT 0 CHECK (coin_bonus_remainder >= 0 AND coin_bonus_remainder < 1);
 CREATE INDEX IF NOT EXISTS user_stats_hits_idx   ON user_stats (hits DESC, best_streak DESC);
 CREATE INDEX IF NOT EXISTS user_stats_streak_idx ON user_stats (best_streak DESC, hits DESC);
 
