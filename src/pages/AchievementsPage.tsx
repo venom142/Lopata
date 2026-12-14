@@ -13,7 +13,6 @@ export function AchievementsPage() {
     hits: profile.stats.hits,
     misses: profile.stats.misses,
     best_streak: profile.stats.bestStreak,
-    rounds_played: profile.stats.roundsPlayed,
   }[m as 'hits' | 'misses' | 'best_streak' | 'rounds_played'] ?? 0) : 0;
 
   return (
