@@ -106,6 +106,18 @@ function drawTarget(g: CanvasRenderingContext2D, t: TargetView) {
   const reach = Math.sin(phase * 2 + Math.PI) * 5;
   g.fillStyle = '#62803a'; g.beginPath(); g.roundRect(6, -10, 17 + reach, 7, 3.5); g.fill();
   g.fillStyle = '#f0c8a0'; g.beginPath(); g.arc(24 + reach, -6.5, 3.6, 0, 7); g.fill();
+  // Small Russian tricolor flag held in the character's forward hand.
+  const flagX = 28 + reach;
+  const flagWave = Math.sin(phase * 1.5) * 1.2;
+  g.strokeStyle = '#353535'; g.lineWidth = 1.8; g.lineCap = 'round';
+  g.beginPath(); g.moveTo(25 + reach, -7); g.lineTo(flagX + 1, -43); g.stroke();
+  g.save();
+  g.translate(flagX + 1, -42);
+  g.fillStyle = '#fff'; g.beginPath(); g.moveTo(0, 0); g.lineTo(22, 1 + flagWave); g.lineTo(21, 5 + flagWave); g.lineTo(0, 4); g.closePath(); g.fill();
+  g.fillStyle = '#2454a6'; g.beginPath(); g.moveTo(0, 4); g.lineTo(21, 5 + flagWave); g.lineTo(21, 9 + flagWave); g.lineTo(0, 8); g.closePath(); g.fill();
+  g.fillStyle = '#d52b35'; g.beginPath(); g.moveTo(0, 8); g.lineTo(21, 9 + flagWave); g.lineTo(20, 13 + flagWave); g.lineTo(0, 12); g.closePath(); g.fill();
+  g.strokeStyle = 'rgba(20,20,20,.55)'; g.lineWidth = 0.7; g.stroke();
+  g.restore();
   // head
   g.fillStyle = '#f0c8a0'; g.beginPath(); g.ellipse(22, -13, 9.5, 9, 0, 0, 7); g.fill();
   g.fillStyle = '#e0a97d'; g.beginPath(); g.ellipse(31, -11, 2.4, 2, 0, 0, 7); g.fill(); // nose
