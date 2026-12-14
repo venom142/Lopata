@@ -22,6 +22,7 @@ CREATE TABLE IF NOT EXISTS user_stats (
   coins         INTEGER NOT NULL DEFAULT 0 CHECK (coins >= 0),
   updated_at    TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+ALTER TABLE user_stats ADD COLUMN IF NOT EXISTS coins INTEGER NOT NULL DEFAULT 0 CHECK (coins >= 0);
 CREATE INDEX IF NOT EXISTS user_stats_hits_idx   ON user_stats (hits DESC, best_streak DESC);
 CREATE INDEX IF NOT EXISTS user_stats_streak_idx ON user_stats (best_streak DESC, hits DESC);
 
