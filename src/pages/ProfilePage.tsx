@@ -51,6 +51,7 @@ export function ProfilePage() {
         {p.username && <div className="muted">@{p.username}</div>}
         <button className="chip" onClick={copy} title={t('copied')}>{t('playerId')}: <b data-testid="player-id">{p.id}</b></button>
       </div>
+      <div className="wallet-card">🪙 <b>{p.coins.toLocaleString()}</b> <span>{t('coins')}</span></div>
       <div className="stat-grid" data-testid="stats">
         {items.map(([k, v]) => <div className="stat" key={k}><div className="stat-v">{v}</div><div className="stat-k">{k}</div></div>)}
       </div>
