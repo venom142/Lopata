@@ -15,6 +15,7 @@ export const COSMETICS: Cosmetic[] = [
   { id: 'shovel_galaxy', category: 'shovel', price: 30000, icon: '🌌', nameKey: 'skin_shovel_galaxy', descriptionKey: 'skin_shovel_galaxy_d', bonusPercent: 40 },
   { id: 'shovel_diamond', category: 'shovel', price: 50000, icon: '👑', nameKey: 'skin_shovel_diamond', descriptionKey: 'skin_shovel_diamond_d', bonusPercent: 50 },
 
+  { id: 'bg_basic', category: 'background', price: 0, icon: '🌿', nameKey: 'bg_basic', descriptionKey: 'bg_basic_d' },
   { id: 'bg_cosmos', category: 'background', price: 2000, icon: '🌌', nameKey: 'bg_cosmos', descriptionKey: 'bg_cosmos_d' },
   { id: 'bg_city', category: 'background', price: 3000, icon: '🌆', nameKey: 'bg_city', descriptionKey: 'bg_city_d' },
   { id: 'bg_lava', category: 'background', price: 4000, icon: '🌋', nameKey: 'bg_lava', descriptionKey: 'bg_lava_d' },
