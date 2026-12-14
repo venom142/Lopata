@@ -45,6 +45,8 @@ export class GameEngine {
   private persistent: boolean;
   private shovelSkin = 'shovel_basic';
   private characterSkin = 'char_basic';
+  private shovelSkin = 'shovel_basic';
+  private characterSkin = 'char_basic';
 
   phase: Phase = 'loading';
   paused = false;
@@ -78,6 +80,8 @@ export class GameEngine {
     this.resize();
     this.raf = requestAnimationFrame(this.frame);
   }
+
+  setCosmetics(shovel: string, character: string) { this.shovelSkin = shovel; this.characterSkin = character; this.dirty = true; }
 
   setCosmetics(shovel: string, character: string) { this.shovelSkin = shovel; this.characterSkin = character; this.dirty = true; }
 
@@ -296,7 +300,7 @@ export class GameEngine {
     const scene: Scene = {
       gt, shake: this.shake, shovelX: frozenX, bladeY, aim: this.phase === 'idle' || this.phase === 'returning',
       ringHalf: p.hitHalfWidth, ringFlash: this.flash && gt < this.flash.until ? this.flash.color : null,
-      target: { x: st.x, dir: st.dir, mode: st.mode, stun, gt }, shovelSkin: this.shovelSkin, characterSkin: this.characterSkin,
+      target: { x: st.x, dir: st.dir, mode: st.mode, stun, gt }, shovelSkin: this.shovelSkin, characterSkin: this.characterSkin, shovelSkin: this.shovelSkin, characterSkin: this.characterSkin,
       particles: this.particles, texts: this.texts, decals: this.decals,
     };
     drawScene(this.g, this.bg!, scene);
