@@ -8,7 +8,8 @@ export function AchievementsPage() {
   const { t, lang } = useT();
   const { auth } = useSession();
   const profile = auth.status === 'ok' ? auth.profile : null;
-  const unlocked = new Map((profile?.achievements ?? []).map((a) => [a.code, a.unlockedAt]));
+  const achievementCodes = new Set<string>(ACHIEVEMENTS.map((a) => a.code));
+  const unlocked = new Map((profile?.achievements ?? []).filter((a) => achievementCodes.has(a.code)).map((a) => [a.code, a.unlockedAt]));
   const val = (m: string) => profile ? ({
     hits: profile.stats.hits,
     misses: profile.stats.misses,
