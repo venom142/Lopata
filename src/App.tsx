@@ -6,10 +6,12 @@ import { GamePage } from './pages/GamePage';
 import { LeaderboardPage } from './pages/LeaderboardPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { AchievementsPage } from './pages/AchievementsPage';
+import { ShopPage } from './pages/ShopPage';
 
-type Tab = 'game' | 'rating' | 'profile' | 'ach';
+type Tab = 'game' | 'shop' | 'rating' | 'profile' | 'ach';
 const NAV: { id: Tab; icon: string; label: Key }[] = [
   { id: 'game', icon: '🎮', label: 'navGame' },
+  { id: 'shop', icon: '🛒', label: 'navShop' },
   { id: 'rating', icon: '🏆', label: 'navRating' },
   { id: 'profile', icon: '👤', label: 'navProfile' },
   { id: 'ach', icon: '🏅', label: 'navAch' },
@@ -37,7 +39,8 @@ export function App() {
     <div className="app">
       <main>
         <div className={'tab' + (tab === 'game' ? ' show' : '')}><GamePage active={tab === 'game'} /></div>
-        {tab === 'rating' && <LeaderboardPage />}
+        {tab === 'shop' && <ShopPage />}
+        {tab === 'rating' && <LeaderboardPage />
         {tab === 'profile' && <ProfilePage />}
         {tab === 'ach' && <AchievementsPage />}
       </main>
