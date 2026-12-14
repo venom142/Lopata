@@ -6,6 +6,9 @@ export function CosmeticArt({ id }: { id: string }) {
   const palette: Record<string, { main: string; light: string; dark: string }> = {
     shovel_basic:{main:'#9aa7b5',light:'#eef5fa',dark:'#46515e'}, shovel_gold:{main:'#e4b83f',light:'#fff0a1',dark:'#8a5716'},
     shovel_neon:{main:'#28e8ce',light:'#b4fff5',dark:'#087b78'}, shovel_ice:{main:'#9cddf5',light:'#f1ffff',dark:'#477eaa'},
+    shovel_military:{main:'#718a43',light:'#c0cf82',dark:'#344421'}, shovel_lava:{main:'#e84a20',light:'#ffd07a',dark:'#692016'},
+    shovel_crystal:{main:'#a98aff',light:'#f2eaff',dark:'#4a3c91'}, shovel_toxic:{main:'#85d92b',light:'#e4ff9a',dark:'#31551b'},
+    shovel_galaxy:{main:'#754bd1',light:'#e5caff',dark:'#30205f'}, shovel_diamond:{main:'#a9f0ff',light:'#ffffff',dark:'#477f9b'},
     char_basic:{main:'#398ad7',light:'#a6d9ff',dark:'#17466f'}, char_camo:{main:'#718a43',light:'#c0cf82',dark:'#344421'},
     char_gold:{main:'#e7b83c',light:'#fff0a0',dark:'#805014'}, char_neon:{main:'#22d9c7',light:'#a5fff3',dark:'#087b83'},
   };
