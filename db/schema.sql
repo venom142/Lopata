@@ -78,11 +78,14 @@ CREATE TABLE IF NOT EXISTS user_cosmetics (
 );
 CREATE TABLE IF NOT EXISTS equipped_cosmetics (
   user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  category TEXT NOT NULL CHECK (category IN ('shovel','character')),
+  category TEXT NOT NULL CHECK (category IN ('shovel','character','background')),
   item_id TEXT NOT NULL,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   PRIMARY KEY (user_id, category)
 );
+-- Upgrade existing databases that were created before background cosmetics.
+ALTER TABLE equipped_cosmetics DROP CONSTRAINT IF EXISTS equipped_cosmetics_category_check;
+ALTER TABLE equipped_cosmetics ADD CONSTRAINT equipped_cosmetics_category_check CHECK (category IN ('shovel','character','background'));
 
 
 -- Idempotent ledger: each achievement can pay its coin reward only once.
