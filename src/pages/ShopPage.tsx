@@ -1,0 +1,50 @@
+import { useState } from 'react';
+import { COSMETICS } from '../../shared/cosmetics';
+import { api, ApiError } from '../api';
+import { useSession } from '../session';
+import { useT, type Key } from '../i18n';
+import { useToast } from '../ui/Toasts';
+
+export function ShopPage() {
+  const { auth, refreshProfile } = useSession();
+  const { t } = useT();
+  const toast = useToast();
+  const [busy, setBusy] = useState<string | null>(null);
+  if (auth.status === 'loading') return <section className="page"><div className="empty"><div className="spinner" /></div></section>;
+  if (auth.status !== 'ok') return <section className="page"><h1>🛒 {t('navShop')}</h1><div className="notice">{t('loginNeeded')}</div></section>;
+  const profile = auth.profile;
+  const act = async (itemId: string, action: 'buy' | 'equip') => {
+    if (busy) return;
+    setBusy(itemId);
+    try {
+      await api('/api/shop/' + action, { itemId });
+      await refreshProfile();
+      toast({ icon: action === 'buy' ? '🪙' : '✨', title: action === 'buy' ? t('shopBought') : t('shopEquipped') });
+    } catch (e) {
+      const code = e instanceof ApiError ? e.code : 'error';
+      toast({ icon: '⚠️', title: code === 'not_enough_coins' ? t('notEnoughCoins') : t('error') });
+    } finally { setBusy(null); }
+  };
+  return <section className="page shop-page">
+    <h1>🛒 {t('shopTitle')}</h1>
+    <div className="wallet-card">🪙 <b>{profile.coins.toLocaleString()}</b> <span>{t('coins')}</span></div>
+    {(['shovel', 'character'] as const).map((category) => <section className="shop-section" key={category}>
+      <h2>{category === 'shovel' ? t('shopShovels') : t('shopCharacters')}</h2>
+      <div className="shop-grid">
+        {COSMETICS.filter((item) => item.category === category).map((item) => {
+          const owned = profile.ownedCosmetics.includes(item.id);
+          const equipped = profile.equippedCosmetics[category] === item.id;
+          return <article className={'shop-item' + (equipped ? ' equipped' : '')} key={item.id}>
+            <div className={'shop-preview ' + item.id}>{item.icon}</div>
+            <b>{t(item.nameKey as Key)}</b>
+            <span className="muted">{t(item.descriptionKey as Key)}</span>
+            {equipped ? <button className="shop-action selected" disabled>{t('shopSelected')}</button>
+              : owned ? <button className="shop-action" disabled={!!busy} onClick={() => void act(item.id, 'equip')}>{busy === item.id ? '…' : t('shopEquip')}</button>
+              : <button className="shop-action" disabled={!!busy} onClick={() => void act(item.id, 'buy')}>{busy === item.id ? '…' : item.price === 0 ? t('shopFree') : '🪙 ' + item.price}</button>}
+          </article>;
+        })}
+      </div>
+    </section>)}
+    <p className="shop-footnote">{t('shopEarn')}</p>
+  </section>;
+}
