@@ -184,3 +184,24 @@ main { padding: calc(10px + env(safe-area-inset-top, 0px)) 12px calc(var(--nav-h
 .shop-preview.shovel_toxic{background:linear-gradient(135deg,#31551b,#c8ff42)}
 .shop-preview.shovel_galaxy{background:linear-gradient(135deg,#30205f,#c58aff)}
 .shop-preview.shovel_diamond{background:linear-gradient(135deg,#477f9b,#f3ffff)}
+
+
+/* Actual illustrated achievement sprite sheet (4 x 4, 16 unique vector badges). */
+.ach-medal .ach-badge-icon{display:block;width:58px;height:58px;font-size:0;line-height:0;background-image:url('/achievement-badges.svg');background-repeat:no-repeat;background-size:400% 400%;filter:drop-shadow(0 3px 3px rgba(0,0,0,.42));}
+.ach-medge{display:none}
+.ach-medal .ach-badge-0{background-position:0% 0%}
+.ach-medal .ach-badge-1{background-position:33.333% 0%}
+.ach-medal .ach-badge-2{background-position:66.666% 0%}
+.ach-medal .ach-badge-3{background-position:100% 0%}
+.ach-medal .ach-badge-4{background-position:0% 33.333%}
+.ach-medal .ach-badge-5{background-position:33.333% 33.333%}
+.ach-medal .ach-badge-6{background-position:66.666% 33.333%}
+.ach-medal .ach-badge-7{background-position:100% 33.333%}
+.ach-medal .ach-badge-8{background-position:0% 66.666%}
+.ach-medal .ach-badge-9{background-position:33.333% 66.666%}
+.ach-medal .ach-badge-10{background-position:66.666% 66.666%}
+.ach-medal .ach-badge-11{background-position:100% 66.666%}
+.ach-medal .ach-badge-12{background-position:0% 100%}
+.ach-medal .ach-badge-13{background-position:33.333% 100%}
+.ach-medal .ach-badge-14{background-position:66.666% 100%}
+.ach-medal .ach-badge-15{background-position:100% 100%}
