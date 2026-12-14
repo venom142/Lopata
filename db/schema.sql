@@ -19,6 +19,7 @@ CREATE TABLE IF NOT EXISTS user_stats (
   misses        INTEGER NOT NULL DEFAULT 0,
   best_streak   INTEGER NOT NULL DEFAULT 0,
   rounds_played INTEGER NOT NULL DEFAULT 0,
+  coins         INTEGER NOT NULL DEFAULT 0 CHECK (coins >= 0),
   updated_at    TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS user_stats_hits_idx   ON user_stats (hits DESC, best_streak DESC);
@@ -65,4 +66,19 @@ CREATE TABLE IF NOT EXISTS achievements (
   code        TEXT   NOT NULL,
   unlocked_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   PRIMARY KEY (user_id, code)
+);
+
+-- Cosmetic ownership and equipped appearance. Safe to run on every server start.
+CREATE TABLE IF NOT EXISTS user_cosmetics (
+  user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  item_id TEXT NOT NULL,
+  purchased_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (user_id, item_id)
+);
+CREATE TABLE IF NOT EXISTS equipped_cosmetics (
+  user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  category TEXT NOT NULL CHECK (category IN ('shovel','character')),
+  item_id TEXT NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (user_id, category)
 );
