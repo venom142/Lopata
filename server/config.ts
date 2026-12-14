@@ -5,7 +5,7 @@ export const config = {
   databaseUrl: process.env.DATABASE_URL || 'postgres://postgres:postgres@localhost:5432/shovel',
   pgSsl: process.env.PGSSL === 'true',
   /** Telegram bot token. Used ONLY on the server to verify initData signatures. */
-  botToken: process.env.BOT_TOKEN || '',
+  botToken: process.env.BOT_TOKEN || process.env.TELEGRAM_BOT_TOKEN || '',
   /** Secret for signing our own session tokens. */
   sessionSecret: process.env.SESSION_SECRET || '',
   initDataMaxAgeSec: Number(process.env.INIT_DATA_MAX_AGE || 24 * 3600),
