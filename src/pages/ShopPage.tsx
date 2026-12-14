@@ -4,6 +4,7 @@ import { api, ApiError } from '../api';
 import { useSession } from '../session';
 import { useT, type Key } from '../i18n';
 import { useToast } from '../ui/Toasts';
+import { CosmeticArt } from '../ui/CosmeticArt';
 
 export function ShopPage() {
   const { auth, refreshProfile } = useSession();
@@ -35,7 +36,7 @@ export function ShopPage() {
           const owned = profile.ownedCosmetics.includes(item.id);
           const equipped = profile.equippedCosmetics[category] === item.id;
           return <article className={'shop-item' + (equipped ? ' equipped' : '')} key={item.id}>
-            <div className={'shop-preview ' + item.id}>{item.icon}</div>
+            <div className={'shop-preview ' + item.id}><CosmeticArt id={item.id} /></div>
             <b>{t(item.nameKey as Key)}</b>
             <span className="muted">{t(item.descriptionKey as Key)}</span>
             {equipped ? <button className="shop-action selected" disabled>{t('shopSelected')}</button>
