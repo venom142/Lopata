@@ -40,7 +40,7 @@ export function App() {
       <main>
         <div className={'tab' + (tab === 'game' ? ' show' : '')}><GamePage active={tab === 'game'} /></div>
         {tab === 'shop' && <ShopPage />}
-        {tab === 'rating' && <LeaderboardPage />
+        {tab === 'rating' && <LeaderboardPage />}
         {tab === 'profile' && <ProfilePage />}
         {tab === 'ach' && <AchievementsPage />}
       </main>
