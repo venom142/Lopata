@@ -211,8 +211,8 @@ export function drawScene(g: CanvasRenderingContext2D, bg: HTMLCanvasElement, s:
   g.setLineDash([4, 3.5]); g.lineWidth = 1.7; g.strokeStyle = s.ringFlash ? '#fff' : 'rgba(20,24,30,0.8)'; g.stroke();
   g.restore();
 
-  drawTarget(g, s.target);
-  drawShovel(g, sx, s.bladeY);
+  drawTarget(g, s.target, s.characterSkin);
+  drawShovel(g, sx, s.bladeY, s.shovelSkin);
   g.restore();
 
   // particles
