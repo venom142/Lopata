@@ -3,6 +3,7 @@ import type { PoolClient } from 'pg';
 import { pool, tx } from './db';
 import { config } from './config';
 import type { TgUser } from './security';
+import { COSMETICS, type CosmeticCategory } from '../shared/cosmetics';
 import {
   ACHIEVEMENTS, DIFFICULTIES, MIN_STRIKES_FOR_ROUND, SHOVEL_MAX, SHOVEL_MIN, SHOVEL_SPEED_SERVER_MAX, SHOVEL_START,
   TargetPath, minStrikeGap, resolveStrike, type Difficulty,
@@ -45,11 +46,13 @@ export async function upsertUser(u: TgUser): Promise<{ id: number; created: bool
 export async function getProfile(userId: number) {
   const r = await pool.query(
     `SELECT u.public_id, u.first_name, u.last_name, u.username, u.photo_url, u.language_code, u.created_at,
-            s.hits, s.misses, s.best_streak, s.rounds_played
+            s.hits, s.misses, s.best_streak, s.rounds_played, s.coins
        FROM users u JOIN user_stats s ON s.user_id = u.id WHERE u.id = $1`, [userId]);
   if (!r.rows.length) throw new ApiError(404, 'user_not_found');
   const p = r.rows[0];
   const ach = await pool.query('SELECT code, unlocked_at FROM achievements WHERE user_id = $1', [userId]);
+  const owned = await pool.query('SELECT item_id FROM user_cosmetics WHERE user_id = $1', [userId]);
+  const equipped = await pool.query('SELECT category, item_id FROM equipped_cosmetics WHERE user_id = $1', [userId]);
   const total = p.hits + p.misses;
   return {
     id: p.public_id,
@@ -60,13 +63,19 @@ export async function getProfile(userId: number) {
       totalStrikes: total, accuracy: total ? p.hits / total : 0,
     },
     achievements: ach.rows.map((a) => ({ code: a.code, unlockedAt: a.unlocked_at })),
+    coins: Number(p.coins),
+    ownedCosmetics: ['shovel_basic', 'char_basic', ...owned.rows.map((x) => x.item_id)],
+    equippedCosmetics: {
+      shovel: equipped.rows.find((x) => x.category === 'shovel')?.item_id ?? 'shovel_basic',
+      character: equipped.rows.find((x) => x.category === 'character')?.item_id ?? 'char_basic',
+    },
   };
 }
 
 /* ----------------------------------------------------------- achievements */
 
 async function awardAchievements(c: PoolClient, userId: number): Promise<string[]> {
-  const s = (await c.query('SELECT hits, misses, best_streak, rounds_played FROM user_stats WHERE user_id = $1', [userId])).rows[0];
+  const s = (await c.query('SELECT hits, misses, best_streak, rounds_played, coins FROM user_stats WHERE user_id = $1', [userId])).rows[0];
   const eligible = ACHIEVEMENTS.filter((a) => Number(s[a.metric]) >= a.goal).map((a) => a.code);
   if (!eligible.length) return [];
   const r = await c.query(
@@ -81,7 +90,7 @@ async function closeRound(c: PoolClient, round: any): Promise<string[]> {
   if (round.status !== 'active') return [];
   await c.query(`UPDATE rounds SET status = 'finished', ended_at = now(), paused_at = NULL WHERE id = $1`, [round.id]);
   if (round.strikes >= MIN_STRIKES_FOR_ROUND) {
-    await c.query('UPDATE user_stats SET rounds_played = rounds_played + 1, updated_at = now() WHERE user_id = $1', [round.user_id]);
+    await c.query('UPDATE user_stats SET rounds_played = rounds_played + 1, coins = coins + 10, updated_at = now() WHERE user_id = $1', [round.user_id]);
     return awardAchievements(c, Number(round.user_id));
   }
   return [];
@@ -155,9 +164,9 @@ export async function strike(userId: number, body: { roundId: string; n: number;
               last_t = $6, last_x = $7, last_activity_at = now() WHERE id = $1 RETURNING *`,
       [roundId, res.hit ? 1 : 0, res.hit ? 0 : 1, streak, best, t, x]);
     await c.query(
-      `UPDATE user_stats SET hits = hits + $2, misses = misses + $3, best_streak = GREATEST(best_streak, $4), updated_at = now()
+      `UPDATE user_stats SET hits = hits + $2, misses = misses + $3, coins = coins + $5, best_streak = GREATEST(best_streak, $4), updated_at = now()
         WHERE user_id = $1`,
-      [userId, res.hit ? 1 : 0, res.hit ? 0 : 1, streak]);
+      [userId, res.hit ? 1 : 0, res.hit ? 0 : 1, streak, res.hit ? 2 : 0]);
     const unlocked = await awardAchievements(c, userId);
     return summary(c, userId, upd.rows[0], n, res.hit, res.targetX, unlocked, false, sT);
   });
@@ -169,7 +178,7 @@ async function summary(c: PoolClient, userId: number, r: any, n: number, hit: bo
   return {
     n, hit, impactX, replay, serverT,
     round: { strikes: r.strikes, hits: r.hits, misses: r.misses, streak: r.streak, bestStreak: r.best_streak },
-    stats: { hits: s.hits, misses: s.misses, bestStreak: s.best_streak, roundsPlayed: s.rounds_played },
+    stats: { hits: s.hits, misses: s.misses, bestStreak: s.best_streak, roundsPlayed: s.rounds_played, coins: Number(s.coins) },
     newAchievements,
   };
 }
@@ -251,4 +260,33 @@ export async function leaderboard(userId: number | null, sort: Sort) {
     top: rows.filter((x) => x.rank <= 100),
     me: rows.find((x) => x.isMe) ?? null,
   };
+}
+
+/* --------------------------------------------------------------- cosmetics */
+export async function buyCosmetic(userId: number, itemId: string) {
+  const item = COSMETICS.find((x) => x.id === itemId);
+  if (!item) throw new ApiError(404, 'cosmetic_not_found');
+  return tx(async (c) => {
+    await c.query('SELECT user_id FROM user_stats WHERE user_id = $1 FOR UPDATE', [userId]);
+    const existing = await c.query('SELECT 1 FROM user_cosmetics WHERE user_id = $1 AND item_id = $2', [userId, item.id]);
+    if (item.price === 0 || existing.rowCount) throw new ApiError(409, 'already_owned');
+    const wallet = (await c.query('SELECT coins FROM user_stats WHERE user_id = $1', [userId])).rows[0];
+    if (!wallet || Number(wallet.coins) < item.price) throw new ApiError(409, 'not_enough_coins');
+    await c.query('UPDATE user_stats SET coins = coins - $2, updated_at = now() WHERE user_id = $1', [userId, item.price]);
+    await c.query('INSERT INTO user_cosmetics (user_id, item_id) VALUES ($1,$2) ON CONFLICT DO NOTHING', [userId, item.id]);
+    return { ok: true, profile: await getProfile(userId) };
+  });
+}
+
+export async function equipCosmetic(userId: number, itemId: string) {
+  const item = COSMETICS.find((x) => x.id === itemId);
+  if (!item) throw new ApiError(404, 'cosmetic_not_found');
+  return tx(async (c) => {
+    if (item.price > 0) {
+      const own = await c.query('SELECT 1 FROM user_cosmetics WHERE user_id = $1 AND item_id = $2', [userId, item.id]);
+      if (!own.rowCount) throw new ApiError(403, 'cosmetic_not_owned');
+    }
+    await c.query('INSERT INTO equipped_cosmetics (user_id, category, item_id) VALUES ($1,$2,$3) ON CONFLICT (user_id, category) DO UPDATE SET item_id = EXCLUDED.item_id, updated_at = now()', [userId, item.category as CosmeticCategory, item.id]);
+    return { ok: true, profile: await getProfile(userId) };
+  });
 }
