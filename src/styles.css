@@ -40,9 +40,9 @@ main { padding: calc(10px + env(safe-area-inset-top, 0px)) 12px calc(var(--nav-h
 @keyframes spin { to { transform: rotate(360deg); } }
 
 .controls { display: grid; grid-template-columns: 42px 42px 1fr; gap: 10px; margin-top: 12px; align-items: center; }
-.round-btn { width: 42px; height: 42px; border-radius: 50%; background: #3a3d4d; color: #cfd3e2; display: grid; place-items: center; }
+.round-btn { touch-action: none; width: 42px; height: 42px; border-radius: 50%; background: #3a3d4d; color: #cfd3e2; display: grid; place-items: center; }
 .round-btn:active { background: #4a4e63; transform: scale(.94); }
-.strike-btn { height: 48px; border-radius: 24px; background: linear-gradient(#ffb36b, #ffa04a); color: #2a1606; font-weight: 700; font-size: 17px; display: flex; align-items: center; justify-content: center; gap: 8px; box-shadow: 0 4px 0 #c9742a, 0 8px 18px rgba(255,138,31,.25); transition: transform .06s, box-shadow .06s, filter .15s; }
+.strike-btn { touch-action: none; height: 48px; border-radius: 24px; background: linear-gradient(#ffb36b, #ffa04a); color: #2a1606; font-weight: 700; font-size: 17px; display: flex; align-items: center; justify-content: center; gap: 8px; box-shadow: 0 4px 0 #c9742a, 0 8px 18px rgba(255,138,31,.25); transition: transform .06s, box-shadow .06s, filter .15s; }
 .strike-btn:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 #c9742a; }
 .strike-btn:disabled { filter: saturate(.7) brightness(.86); box-shadow: 0 1px 0 #c9742a; transform: translateY(3px); }
 .diff { display: block; margin-top: 14px; }

@@ -53,6 +53,8 @@ export class GameEngine {
 
   private shovelX = SHOVEL_START;
   private moveDir: -1 | 0 | 1 = 0;
+  private nudgeDir: -1 | 1 = 1;
+  private nudgeUntil = 0; // a tap keeps moving for a short minimum time so it is always noticeable
   private aimX: number | null = null;
   private strikeT = 0;
   private cur: Pending | null = null;
@@ -123,7 +125,7 @@ export class GameEngine {
 
   pause() {
     if (this.paused || this.phase === 'loading' || !this.backend) return;
-    this.paused = true; this.pausedAt = performance.now(); this.moveDir = 0; this.aimX = null;
+    this.paused = true; this.pausedAt = performance.now(); this.aimX = null;
     this.backend.pause(); sfx.pause();
     this.hooks.onPaused(true); this.dirty = true;
   }
@@ -137,7 +139,10 @@ export class GameEngine {
   togglePause() { this.paused ? this.resume() : this.pause(); }
 
   /* ---------------------------------------------------------------- input */
-  setMove(dir: -1 | 0 | 1) { this.moveDir = dir; }
+  setMove(dir: -1 | 0 | 1) {
+    this.moveDir = dir;
+    if (dir) { this.nudgeDir = dir; this.nudgeUntil = performance.now() + 130; }
+  }
   setAim(x: number | null) { this.aimX = x === null ? null : clamp(x, SHOVEL_MIN, SHOVEL_MAX); }
 
   /** The one and only way to start a strike. Guards make double-triggering impossible. */
@@ -147,7 +152,7 @@ export class GameEngine {
     const x = this.shovelX;
     const verdict = resolveStrike(this.path, this.difficulty, t, x); // local prediction, same code as the server
     const p: Pending = { n: 0, t, hit: verdict.hit, impactT: verdict.impactT, targetX: verdict.targetX, applied: false, resp: null, settled: false };
-    this.cur = p; this.strikeT = t; this.strikeX = x; this.moveDir = 0; this.aimX = null;
+    this.cur = p; this.strikeT = t; this.strikeX = x; this.aimX = null; // a held direction keeps working after the strike
     this.setPhase('falling');
     sfx.strike(PARAMS[this.difficulty].fallMs); haptic('strike');
 
@@ -236,12 +241,13 @@ export class GameEngine {
     const p = PARAMS[this.difficulty];
 
     // shovel horizontal movement (only between strikes)
-    if (!this.paused && this.phase === 'idle') {
+    if (!this.paused && (this.phase === 'idle' || this.phase === 'returning')) {
+      const dir = this.moveDir || (performance.now() < this.nudgeUntil ? this.nudgeDir : 0);
       if (this.aimX !== null) {
         const d = this.aimX - this.shovelX, step = (SHOVEL_SPEED * dt) / 1000;
         this.shovelX += Math.abs(d) <= step ? d : Math.sign(d) * step;
-      } else if (this.moveDir) {
-        this.shovelX = clamp(this.shovelX + (this.moveDir * SHOVEL_SPEED * dt) / 1000, SHOVEL_MIN, SHOVEL_MAX);
+      } else if (dir) {
+        this.shovelX = clamp(this.shovelX + (dir * SHOVEL_SPEED * dt) / 1000, SHOVEL_MIN, SHOVEL_MAX);
       }
     }
 
@@ -278,7 +284,8 @@ export class GameEngine {
       else if (since < p.fallMs + IMPACT_HOLD) bladeY = BLADE_HIT_Y;
       else { const k = Math.min(1, (since - p.fallMs - IMPACT_HOLD) / (p.recoverMs - IMPACT_HOLD)); bladeY = BLADE_HIT_Y + (BLADE_IDLE_Y - BLADE_HIT_Y) * (1 - Math.pow(1 - k, 3)); }
     }
-    const frozenX = this.phase === 'idle' ? this.shovelX : this.strikeX;
+    const free = this.phase === 'idle' || this.phase === 'returning';
+    const frozenX = free ? this.shovelX : this.strikeX;
     if (this.phase === 'idle') this.strikeX = this.shovelX;
 
     const stun = gt < this.stunUntil ? Math.min(1, (this.stunUntil - gt) / 300) : 0;
@@ -313,6 +320,8 @@ export class GameEngine {
 
   /** current difficulty accessor for UI */
   get diff() { return this.difficulty; }
+  /** current shovel position 0..1 (used by tests/UI) */
+  get shovel() { return this.shovelX; }
   /** Test/debug hook: snapshot of state. */
   debug() { return { phase: this.phase, paused: this.paused, counters: { ...this.counters }, gt: this.gt(), shovelX: this.shovelX, difficulty: this.difficulty }; }
 }

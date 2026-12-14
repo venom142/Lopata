@@ -46,6 +46,7 @@ export function GamePage({ active }: { active: boolean }) {
       onNotice: (k) => live.current.toast({ icon: k === 'offline' ? '📡' : '🔄', title: live.current.t(k) }),
     }, persistent);
     engine.current = eng;
+    (canvasRef.current as any).__engine = eng; // test hook
     void eng.newRound(live.current.diff);
     const onHide = () => { if (document.hidden) eng.pause(); };
     const onLeave = () => eng.beacon();
@@ -62,19 +63,26 @@ export function GamePage({ active }: { active: boolean }) {
   // leaving the game tab pauses the round (the clock must not run while nobody plays)
   useEffect(() => { if (!active) engine.current?.pause(); }, [active]);
 
-  // keyboard (desktop)
+  // keyboard (desktop). Uses physical key codes, so it works on any layout (UA/RU/EN) and with Caps Lock.
   useEffect(() => {
     if (!active) return;
-    const dirOf = (k: string): -1 | 1 | 0 => (k === 'ArrowLeft' || k === 'a' ? -1 : k === 'ArrowRight' || k === 'd' ? 1 : 0);
+    const held: (-1 | 1)[] = []; // pressed directions, last pressed wins
+    const apply = () => engine.current?.setMove(held.length ? held[held.length - 1] : 0);
+    const dirOf = (c: string): -1 | 1 | 0 => (c === 'ArrowLeft' || c === 'KeyA' ? -1 : c === 'ArrowRight' || c === 'KeyD' ? 1 : 0);
     const down = (e: KeyboardEvent) => {
-      const eng = engine.current; if (!eng || (e.target as HTMLElement)?.tagName === 'SELECT') return;
-      if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); if (!e.repeat) { unlockAudio(); eng.strike(); } }
-      else if (e.key === 'p' || e.key === 'Escape') eng.togglePause();
-      else if (dirOf(e.key)) { e.preventDefault(); eng.setMove(dirOf(e.key)); }
+      const eng = engine.current; if (!eng || (e.target as HTMLElement)?.tagName === 'SELECT' || e.ctrlKey || e.metaKey || e.altKey) return;
+      const d = dirOf(e.code);
+      if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); if (!e.repeat) { unlockAudio(); eng.strike(); } }
+      else if (e.code === 'KeyP' || e.code === 'Escape') { if (!e.repeat) eng.togglePause(); }
+      else if (d) { e.preventDefault(); const i = held.indexOf(d); if (i >= 0) held.splice(i, 1); held.push(d); apply(); }
     };
-    const up = (e: KeyboardEvent) => { if (dirOf(e.key)) engine.current?.setMove(0); };
-    window.addEventListener('keydown', down); window.addEventListener('keyup', up);
-    return () => { window.removeEventListener('keydown', down); window.removeEventListener('keyup', up); };
+    const up = (e: KeyboardEvent) => { const d = dirOf(e.code); if (d) { const i = held.indexOf(d); if (i >= 0) held.splice(i, 1); apply(); } };
+    const reset = () => { held.length = 0; apply(); };
+    window.addEventListener('keydown', down); window.addEventListener('keyup', up); window.addEventListener('blur', reset);
+    return () => {
+      window.removeEventListener('keydown', down); window.removeEventListener('keyup', up); window.removeEventListener('blur', reset);
+      reset(); // never leave the shovel "stuck" moving
+    };
   }, [active]);
 
   const restart = useCallback(() => { unlockAudio(); void engine.current?.newRound(live.current.diff); }, []);

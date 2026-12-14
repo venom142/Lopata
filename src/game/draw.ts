@@ -70,7 +70,7 @@ function drawTarget(g: CanvasRenderingContext2D, t: TargetView) {
   const phase = t.gt * (dash ? 0.05 : 0.014);
   g.save();
   // ground shadow
-  g.fillStyle = 'rgba(0,0,0,0.28)'; g.beginPath(); g.ellipse(px, FEET_Y + 2, 27, 4.5, 0, 0, 7); g.fill();
+  g.fillStyle = 'rgba(0,0,0,0.28)'; g.beginPath(); g.ellipse(px, FEET_Y + 2, 33, 4.5, 0, 0, 7); g.fill();
   // dash speed lines + dust
   if (dash) {
     g.strokeStyle = 'rgba(255,255,255,0.85)'; g.lineWidth = 1.6; g.lineCap = 'round';
@@ -86,37 +86,44 @@ function drawTarget(g: CanvasRenderingContext2D, t: TargetView) {
   const sx = dash ? 1.16 : 1, sy = dash ? 0.88 : 1 - t.stun * 0.45;
   g.scale(sx, sy);
   g.translate(0, bob);
-  // tail
-  g.strokeStyle = '#4a3020'; g.lineWidth = 3; g.lineCap = 'round';
-  g.beginPath(); g.moveTo(-26, -6); g.quadraticCurveTo(-34, -10 + Math.sin(phase) * 3, -38, -5); g.stroke();
-  // back paws
-  g.fillStyle = '#3b271a';
-  g.beginPath(); g.ellipse(-14 + Math.sin(phase * 2) * 4, -2, 6, 3.4, 0, 0, 7); g.fill();
-  // body
-  g.fillStyle = '#6e4a33'; g.beginPath(); g.roundRect(-28, -17, 46, 17, 8); g.fill();
-  g.fillStyle = '#8b6347'; g.beginPath(); g.roundRect(-24, -9, 38, 8, 4); g.fill();
-  // front paw
-  g.fillStyle = '#3b271a';
-  g.beginPath(); g.ellipse(10 + Math.sin(phase * 2 + Math.PI) * 5, -1.5, 6.5, 3.6, 0, 0, 7); g.fill();
-  g.fillStyle = '#f3d9b8';
-  for (let i = 0; i < 3; i++) { g.beginPath(); g.arc(15 + Math.sin(phase * 2 + Math.PI) * 5 + i * 2.4, -1.5, 0.9, 0, 7); g.fill(); }
+  // legs + boots (crawling kick)
+  const kick = Math.sin(phase * 2) * 3;
+  g.fillStyle = '#4b5a2a';
+  g.beginPath(); g.roundRect(-34, -9, 20, 8, 4); g.fill();
+  g.beginPath(); g.roundRect(-30 + kick, -14, 18, 8, 4); g.fill();
+  g.fillStyle = '#2f2418';
+  g.beginPath(); g.roundRect(-39 + kick * 0.5, -9, 8, 8, 3); g.fill();
+  g.beginPath(); g.roundRect(-41 + kick, -14, 8, 7, 3); g.fill();
+  // backpack
+  g.fillStyle = '#3d4a22'; g.beginPath(); g.roundRect(-23, -27, 20, 10, 4); g.fill();
+  // torso with camouflage blotches
+  g.save(); g.beginPath(); g.roundRect(-25, -20, 44, 18, 8); g.clip();
+  g.fillStyle = '#62803a'; g.fillRect(-25, -20, 44, 18);
+  const blots: [number, number, number, number, string][] = [[-15, -15, 7, 4, '#43591f'], [-3, -8, 8, 4, '#86a24a'], [8, -16, 6, 3.5, '#43591f'], [-19, -6, 6, 3, '#86a24a'], [14, -8, 5, 3, '#43591f']];
+  for (const [bx, by, rx, ry, c] of blots) { g.fillStyle = c; g.beginPath(); g.ellipse(bx, by, rx, ry, 0.3, 0, 7); g.fill(); }
+  g.restore();
+  // arm reaching forward (alternating)
+  const reach = Math.sin(phase * 2 + Math.PI) * 5;
+  g.fillStyle = '#62803a'; g.beginPath(); g.roundRect(6, -10, 17 + reach, 7, 3.5); g.fill();
+  g.fillStyle = '#f0c8a0'; g.beginPath(); g.arc(24 + reach, -6.5, 3.6, 0, 7); g.fill();
   // head
-  g.fillStyle = '#7d5639'; g.beginPath(); g.ellipse(21, -10, 11, 10, 0, 0, 7); g.fill();
-  // snout
-  g.fillStyle = '#f08aa4'; g.beginPath(); g.ellipse(31, -8, 4.2, 3.6, 0, 0, 7); g.fill();
-  g.fillStyle = '#a14a64'; g.beginPath(); g.arc(32.5, -9, 1, 0, 7); g.fill();
-  // eye
+  g.fillStyle = '#f0c8a0'; g.beginPath(); g.ellipse(22, -13, 9.5, 9, 0, 0, 7); g.fill();
+  g.fillStyle = '#e0a97d'; g.beginPath(); g.ellipse(31, -11, 2.4, 2, 0, 0, 7); g.fill(); // nose
+  // helmet + strap
+  g.fillStyle = '#556b2f'; g.beginPath(); g.ellipse(21.5, -16, 11.5, 9, 0, Math.PI, 0); g.fill();
+  g.fillRect(10, -16.5, 23, 3);
+  g.fillStyle = '#3d4a22'; g.fillRect(10, -15, 23, 1.4);
+  g.strokeStyle = '#3d4a22'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(14, -14); g.lineTo(14, -8); g.stroke();
+  // eye / mouth
   if (t.stun > 0.05) {
     g.strokeStyle = '#1e1410'; g.lineWidth = 1.6;
-    g.beginPath(); g.moveTo(21, -15); g.lineTo(26, -10); g.moveTo(26, -15); g.lineTo(21, -10); g.stroke();
+    g.beginPath(); g.moveTo(22.5, -14); g.lineTo(27.5, -9); g.moveTo(27.5, -14); g.lineTo(22.5, -9); g.stroke();
   } else {
-    g.fillStyle = '#fff'; g.beginPath(); g.arc(24, -12.5, 3.4, 0, 7); g.fill();
-    g.fillStyle = '#1e1410'; g.beginPath(); g.arc(25, -12.3, dash ? 1.2 : 1.8, 0, 7); g.fill();
+    g.fillStyle = '#fff'; g.beginPath(); g.arc(25.5, -12.5, 3.2, 0, 7); g.fill();
+    g.fillStyle = '#1e1410'; g.beginPath(); g.arc(26.4, -12.3, dash ? 1.2 : 1.7, 0, 7); g.fill();
+    g.strokeStyle = '#1e1410'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(22.5, -15.5); g.lineTo(28.5, -15); g.stroke(); // brow
   }
-  // hard hat
-  g.fillStyle = '#ffc928'; g.beginPath(); g.ellipse(20, -18.5, 10.5, 6.5, 0, Math.PI, 0); g.fill();
-  g.fillRect(8.5, -19, 23, 2.6);
-  g.fillStyle = '#e6a800'; g.fillRect(18.5, -25, 3, 6);
+  g.strokeStyle = '#8a4a3a'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(25, -6.5); g.lineTo(29, -6.8); g.stroke();
   g.restore();
   // stun stars
   if (t.stun > 0.05) {
