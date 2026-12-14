@@ -1,0 +1,12 @@
+import type { ReactNode } from 'react';
+const base = { width: 18, height: 18, viewBox: '0 0 24 24', fill: 'currentColor', 'aria-hidden': true } as const;
+const I = (p: { children: ReactNode; size?: number }) => <svg {...base} width={p.size ?? 18} height={p.size ?? 18}>{p.children}</svg>;
+export const SpeakerOn = () => <I><path d="M3 9v6h4l5 4V5L7 9H3z" /><path d="M15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></I>;
+export const SpeakerOff = () => <I><path d="M3 9v6h4l5 4V5L7 9H3z" /><path d="m16 9 5 6m0-6-5 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></I>;
+export const Restart = () => <I><path d="M12 5V2L7 6l5 4V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7z" /></I>;
+export const PauseIcon = () => <I size={16}><rect x="6" y="5" width="4" height="14" rx="1" /><rect x="14" y="5" width="4" height="14" rx="1" /></I>;
+export const PlayIcon = ({ size = 28 }: { size?: number }) => <I size={size}><path d="M8 5v14l11-7z" /></I>;
+export const Left = () => <I size={14}><path d="M15 5v14L5 12z" /></I>;
+export const Right = () => <I size={14}><path d="M9 5v14l10-7z" /></I>;
+export const Chevron = () => <I size={16}><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></I>;
+export const Hammer = () => <I size={20}><path d="M13.5 3.5 17 7l-1.4 1.4 1.1 1.1-2.1 2.1-1.1-1.1L11.8 12.1 9 9.4l1.4-1.4-1-1 2.1-2.1 1 1z" /><path d="m10 11 2.5 2.5-7.7 7.7a1.77 1.77 0 0 1-2.5-2.5z" /></I>;

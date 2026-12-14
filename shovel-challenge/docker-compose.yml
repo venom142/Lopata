@@ -1,0 +1,30 @@
+# Production-like stack: app + PostgreSQL + Caddy (automatic HTTPS, required by Telegram Mini Apps).
+# 1) cp .env.example .env  and fill BOT_TOKEN, SESSION_SECRET, POSTGRES_PASSWORD, DOMAIN
+# 2) docker compose up -d --build
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: shovel
+      POSTGRES_USER: shovel
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U shovel"], interval: 5s, retries: 10 }
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on: { db: { condition: service_healthy } }
+    environment:
+      BOT_TOKEN: ${BOT_TOKEN:?}
+      SESSION_SECRET: ${SESSION_SECRET:?}
+      DATABASE_URL: postgres://shovel:${POSTGRES_PASSWORD}@db:5432/shovel
+      PORT: 3000
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment: { DOMAIN: "${DOMAIN:?set DOMAIN in .env}" }
+    volumes: [./Caddyfile:/etc/caddy/Caddyfile:ro, caddydata:/data]
+    depends_on: [app]
+volumes: { pgdata: {}, caddydata: {} }

@@ -1,0 +1,54 @@
+import { useEffect, useState } from 'react';
+import { useT, type Key } from './i18n';
+import { useSession } from './session';
+import { closeApp, haptic, setBackButton } from './telegram';
+import { GamePage } from './pages/GamePage';
+import { LeaderboardPage } from './pages/LeaderboardPage';
+import { ProfilePage } from './pages/ProfilePage';
+import { AchievementsPage } from './pages/AchievementsPage';
+
+type Tab = 'game' | 'rating' | 'profile' | 'ach';
+const NAV: { id: Tab; icon: string; label: Key }[] = [
+  { id: 'game', icon: '🎮', label: 'navGame' },
+  { id: 'rating', icon: '🏆', label: 'navRating' },
+  { id: 'profile', icon: '👤', label: 'navProfile' },
+  { id: 'ach', icon: '🏅', label: 'navAch' },
+];
+
+export function App() {
+  const { t } = useT();
+  const { auth, retry } = useSession();
+  const [tab, setTab] = useState<Tab>('game');
+
+  // Telegram's native Back button: returns to the game screen, or to the chat from the game screen.
+  useEffect(() => setBackButton(true, () => (tab === 'game' ? closeApp() : setTab('game'))), [tab]);
+
+  if (auth.status === 'error' && auth.code !== 'network') {
+    return (
+      <div className="fatal">
+        <h1>⚒ Shovel Challenge</h1>
+        <p>{t('authFailed')}</p>
+        <button className="btn" onClick={retry}>{t('retry')}</button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="app">
+      <main>
+        <div className={'tab' + (tab === 'game' ? ' show' : '')}><GamePage active={tab === 'game'} /></div>
+        {tab === 'rating' && <LeaderboardPage />}
+        {tab === 'profile' && <ProfilePage />}
+        {tab === 'ach' && <AchievementsPage />}
+      </main>
+      <nav className="nav">
+        {NAV.map((n) => (
+          <button key={n.id} className={tab === n.id ? 'on' : ''} aria-current={tab === n.id} data-testid={'nav-' + n.id}
+            onClick={() => { if (tab !== n.id) { haptic('select'); setTab(n.id); } }}>
+            <span className="nav-icon">{n.icon}</span><span className="nav-label">{t(n.label)}</span>
+          </button>
+        ))}
+      </nav>
+    </div>
+  );
+}

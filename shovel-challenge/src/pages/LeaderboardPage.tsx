@@ -1,0 +1,80 @@
+import { useCallback, useEffect, useState } from 'react';
+import { api, type LbRow, type Leaderboard } from '../api';
+import { useT } from '../i18n';
+import { useSession } from '../session';
+import { Avatar } from '../ui/Avatar';
+
+type Sort = 'hits' | 'streak' | 'accuracy';
+const pct = (a: number) => (a * 100).toFixed(1).replace(/\.0$/, '') + '%';
+const MEDAL = ['🥇', '🥈', '🥉'];
+
+function metric(r: LbRow, sort: Sort) {
+  return sort === 'hits' ? r.hits : sort === 'streak' ? r.bestStreak : pct(r.accuracy);
+}
+
+function Row({ r, sort }: { r: LbRow; sort: Sort }) {
+  const { t } = useT();
+  const podium = r.rank <= 3;
+  return (
+    <li className={`lb-row${podium ? ' podium p' + r.rank : ''}${r.isMe ? ' me' : ''}`} data-testid="lb-row">
+      <div className="lb-rank">{podium ? <span className="medal">{MEDAL[r.rank - 1]}</span> : r.rank}</div>
+      <Avatar name={r.name} url={r.photoUrl} size={podium ? 48 : 40} />
+      <div className="lb-main">
+        <div className="lb-name">{r.name}</div>
+        <div className="lb-sub">
+          {sort !== 'hits' && <span>{t('hits')} {r.hits}</span>}
+          {sort !== 'streak' && <span>{t('streak')} {r.bestStreak}</span>}
+          {sort !== 'accuracy' && <span>{pct(r.accuracy)}</span>}
+        </div>
+      </div>
+      <div className="lb-score">{metric(r, sort)}</div>
+    </li>
+  );
+}
+
+export function LeaderboardPage() {
+  const { t } = useT();
+  const { auth } = useSession();
+  const [sort, setSort] = useState<Sort>('hits');
+  const [data, setData] = useState<Leaderboard | null>(null);
+  const [err, setErr] = useState(false);
+
+  const load = useCallback(() => {
+    setErr(false);
+    api<Leaderboard>('/api/leaderboard?sort=' + sort).then(setData).catch(() => setErr(true));
+  }, [sort]);
+  useEffect(() => { setData(null); load(); }, [load, auth.status]);
+
+  const tabs: [Sort, string][] = [['hits', t('sortHits')], ['streak', t('sortStreak')], ['accuracy', t('sortAccuracy')]];
+  const me = data?.me;
+  const meInList = me && me.rank <= 100;
+
+  return (
+    <section className="page">
+      <h1>🏆 {t('ratingTitle')}</h1>
+      <div className="seg" role="tablist">
+        {tabs.map(([k, label]) => (
+          <button key={k} role="tab" aria-selected={sort === k} className={sort === k ? 'on' : ''} onClick={() => setSort(k)}>{label}</button>
+        ))}
+      </div>
+      {sort === 'accuracy' && data && <p className="hint">{t('accuracyNote')}</p>}
+      {err && <div className="empty">{t('error')} <button className="link" onClick={load}>{t('retry')}</button></div>}
+      {!data && !err && <div className="empty"><div className="spinner" /></div>}
+      {data && data.top.length === 0 && <div className="empty">{t('empty')}</div>}
+      {data && data.top.length > 0 && <ol className="lb">{data.top.map((r) => <Row key={r.id} r={r} sort={sort} />)}</ol>}
+
+      {data && auth.status === 'ok' && (
+        <div className="me-bar" data-testid="me-bar">
+          <span className="me-label">{t('yourPosition')}</span>
+          {me ? (
+            <>
+              <b className="me-rank">#{me.rank}</b>
+              <span className="me-sub">{t('hits')} {me.hits} · {t('streak')} {me.bestStreak} · {pct(me.accuracy)}</span>
+              {!meInList && <b className="me-score">{metric(me, sort)}</b>}
+            </>
+          ) : <span className="me-sub">{t('notRanked')}</span>}
+        </div>
+      )}
+    </section>
+  );
+}

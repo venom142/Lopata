@@ -1,0 +1,64 @@
+import { useState } from 'react';
+import { useT, type Lang } from '../i18n';
+import { useSession } from '../session';
+import { Avatar } from '../ui/Avatar';
+import { closeApp, tg } from '../telegram';
+import { useToast } from '../ui/Toasts';
+
+export function ProfilePage() {
+  const { t, lang, setLang } = useT();
+  const { auth, retry } = useSession();
+  const toast = useToast();
+  const [busy, setBusy] = useState(false);
+
+  const langSwitch = (
+    <div className="card">
+      <div className="row-between"><span>{t('language')}</span>
+        <div className="seg small">
+          {(['uk', 'ru'] as Lang[]).map((l) => <button key={l} className={lang === l ? 'on' : ''} onClick={() => setLang(l)}>{l === 'uk' ? 'UA' : 'RU'}</button>)}
+        </div>
+      </div>
+    </div>
+  );
+
+  if (auth.status === 'loading') return <section className="page"><div className="empty"><div className="spinner" /></div></section>;
+  if (auth.status !== 'ok') {
+    return (
+      <section className="page">
+        <h1>👤 {t('navProfile')}</h1>
+        <div className="card center">
+          <p>{auth.status === 'error' ? t('authFailed') : t('guestText')}</p>
+          {auth.status === 'guest' && <p className="hint">{t('loginNeeded')}</p>}
+          {auth.status === 'error' && <button className="btn" disabled={busy} onClick={() => { setBusy(true); retry(); }}>{t('retry')}</button>}
+        </div>
+        {langSwitch}
+      </section>
+    );
+  }
+  const p = auth.profile;
+  const name = [p.firstName, p.lastName].filter(Boolean).join(' ') || p.username || 'Player';
+  const s = p.stats;
+  const copy = () => { navigator.clipboard?.writeText(p.id).then(() => toast({ icon: '📋', title: t('copied') })).catch(() => {}); };
+  const items: [string, string | number][] = [
+    [t('hits'), s.hits], [t('misses'), s.misses], [t('bestStreak'), s.bestStreak],
+    [t('total'), s.totalStrikes], [t('accuracy'), (s.accuracy * 100).toFixed(1) + '%'], [t('rounds'), s.roundsPlayed],
+  ];
+  return (
+    <section className="page">
+      <div className="hero card">
+        <Avatar name={name} url={p.photoUrl} size={84} />
+        <h2 data-testid="profile-name">{name}</h2>
+        {p.username && <div className="muted">@{p.username}</div>}
+        <button className="chip" onClick={copy} title={t('copied')}>{t('playerId')}: <b data-testid="player-id">{p.id}</b></button>
+      </div>
+      <div className="stat-grid" data-testid="stats">
+        {items.map(([k, v]) => <div className="stat" key={k}><div className="stat-v">{v}</div><div className="stat-k">{k}</div></div>)}
+      </div>
+      <div className="card">
+        <div className="row-between"><span>{t('registered')}</span><b>{new Date(p.registeredAt).toLocaleDateString(lang === 'uk' ? 'uk-UA' : 'ru-RU', { day: 'numeric', month: 'long', year: 'numeric' })}</b></div>
+      </div>
+      {langSwitch}
+      {tg() && <button className="btn wide ghost" onClick={closeApp}>← {t('backToTg')}</button>}
+    </section>
+  );
+}

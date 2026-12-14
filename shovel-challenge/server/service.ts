@@ -1,0 +1,254 @@
+import { randomInt } from 'node:crypto';
+import type { PoolClient } from 'pg';
+import { pool, tx } from './db';
+import { config } from './config';
+import type { TgUser } from './security';
+import {
+  ACHIEVEMENTS, DIFFICULTIES, MIN_STRIKES_FOR_ROUND, SHOVEL_MAX, SHOVEL_MIN, SHOVEL_SPEED_SERVER_MAX, SHOVEL_START,
+  TargetPath, minStrikeGap, resolveStrike, type Difficulty,
+} from '../shared/sim';
+
+export class ApiError extends Error {
+  constructor(public status: number, public code: string, public extra: Record<string, unknown> = {}) { super(code); }
+}
+
+const ID_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const newPublicId = () => 'SC-' + Array.from({ length: 6 }, () => ID_ALPHABET[randomInt(ID_ALPHABET.length)]).join('');
+
+/* ------------------------------------------------------------------ users */
+
+export async function upsertUser(u: TgUser): Promise<{ id: number; created: boolean }> {
+  for (let attempt = 0; attempt < 5; attempt++) {
+    try {
+      const r = await pool.query(
+        `INSERT INTO users (telegram_id, public_id, first_name, last_name, username, photo_url, language_code)
+         VALUES ($1,$2,$3,$4,$5,$6,$7)
+         ON CONFLICT (telegram_id) DO UPDATE SET
+           first_name = EXCLUDED.first_name, last_name = EXCLUDED.last_name, username = EXCLUDED.username,
+           photo_url = COALESCE(EXCLUDED.photo_url, users.photo_url),
+           language_code = EXCLUDED.language_code, last_seen_at = now()
+         RETURNING id, (xmax = 0) AS created`,
+        [u.id, newPublicId(), (u.first_name || '').slice(0, 64), u.last_name?.slice(0, 64) ?? null,
+         u.username?.slice(0, 64) ?? null, u.photo_url?.slice(0, 512) ?? null, u.language_code?.slice(0, 8) ?? null],
+      );
+      const id = Number(r.rows[0].id);
+      await pool.query('INSERT INTO user_stats (user_id) VALUES ($1) ON CONFLICT DO NOTHING', [id]);
+      return { id, created: r.rows[0].created };
+    } catch (e: any) {
+      if (e?.code === '23505' && String(e.constraint || e.detail || '').includes('public_id')) continue; // ID collision, retry
+      throw e;
+    }
+  }
+  throw new ApiError(500, 'id_generation_failed');
+}
+
+export async function getProfile(userId: number) {
+  const r = await pool.query(
+    `SELECT u.public_id, u.first_name, u.last_name, u.username, u.photo_url, u.language_code, u.created_at,
+            s.hits, s.misses, s.best_streak, s.rounds_played
+       FROM users u JOIN user_stats s ON s.user_id = u.id WHERE u.id = $1`, [userId]);
+  if (!r.rows.length) throw new ApiError(404, 'user_not_found');
+  const p = r.rows[0];
+  const ach = await pool.query('SELECT code, unlocked_at FROM achievements WHERE user_id = $1', [userId]);
+  const total = p.hits + p.misses;
+  return {
+    id: p.public_id,
+    firstName: p.first_name, lastName: p.last_name, username: p.username, photoUrl: p.photo_url,
+    language: p.language_code, registeredAt: p.created_at,
+    stats: {
+      hits: p.hits, misses: p.misses, bestStreak: p.best_streak, roundsPlayed: p.rounds_played,
+      totalStrikes: total, accuracy: total ? p.hits / total : 0,
+    },
+    achievements: ach.rows.map((a) => ({ code: a.code, unlockedAt: a.unlocked_at })),
+  };
+}
+
+/* ----------------------------------------------------------- achievements */
+
+async function awardAchievements(c: PoolClient, userId: number): Promise<string[]> {
+  const s = (await c.query('SELECT hits, best_streak, rounds_played FROM user_stats WHERE user_id = $1', [userId])).rows[0];
+  const eligible = ACHIEVEMENTS.filter((a) => Number(s[a.metric]) >= a.goal).map((a) => a.code);
+  if (!eligible.length) return [];
+  const r = await c.query(
+    `INSERT INTO achievements (user_id, code) SELECT $1, unnest($2::text[]) ON CONFLICT DO NOTHING RETURNING code`,
+    [userId, eligible]);
+  return r.rows.map((x) => x.code);
+}
+
+/* ------------------------------------------------------------------ rounds */
+
+async function closeRound(c: PoolClient, round: any): Promise<string[]> {
+  if (round.status !== 'active') return [];
+  await c.query(`UPDATE rounds SET status = 'finished', ended_at = now(), paused_at = NULL WHERE id = $1`, [round.id]);
+  if (round.strikes >= MIN_STRIKES_FOR_ROUND) {
+    await c.query('UPDATE user_stats SET rounds_played = rounds_played + 1, updated_at = now() WHERE user_id = $1', [round.user_id]);
+    return awardAchievements(c, Number(round.user_id));
+  }
+  return [];
+}
+
+export async function startRound(userId: number, difficulty: string) {
+  if (!DIFFICULTIES.includes(difficulty as Difficulty)) throw new ApiError(400, 'bad_difficulty');
+  return tx(async (c) => {
+    const old = await c.query(`SELECT * FROM rounds WHERE user_id = $1 AND status = 'active' FOR UPDATE`, [userId]);
+    let unlocked: string[] = [];
+    for (const r of old.rows) unlocked = unlocked.concat(await closeRound(c, r));
+    const seed = randomInt(1, 2 ** 31 - 1);
+    const r = await c.query(
+      `INSERT INTO rounds (user_id, difficulty, seed, last_x) VALUES ($1,$2,$3,$4) RETURNING id`,
+      [userId, difficulty, seed, SHOVEL_START]);
+    return { roundId: r.rows[0].id as string, seed, difficulty, newAchievements: unlocked };
+  });
+}
+
+async function lockRound(c: PoolClient, roundId: string, userId: number) {
+  if (typeof roundId !== 'string' || !/^[0-9a-f-]{36}$/i.test(roundId)) throw new ApiError(400, 'bad_round');
+  const r = await c.query('SELECT * FROM rounds WHERE id = $1 AND user_id = $2 FOR UPDATE', [roundId, userId]);
+  if (!r.rows.length) throw new ApiError(404, 'round_not_found');
+  return r.rows[0];
+}
+
+/** Game time (ms) as the server sees it: wall time since start minus paused time. */
+const serverGameTime = (r: any, now = Date.now()): number => {
+  const started = new Date(r.started_at).getTime();
+  const pausedNow = r.paused_at ? now - new Date(r.paused_at).getTime() : 0;
+  return now - started - Number(r.paused_total_ms) - pausedNow;
+};
+
+export async function strike(userId: number, body: { roundId: string; n: number; t: number; x: number }) {
+  const { roundId, n } = body;
+  const t = Math.round(Number(body.t));
+  const x = Number(body.x);
+  if (!Number.isInteger(n) || n < 1 || !Number.isFinite(t) || !Number.isFinite(x)) throw new ApiError(400, 'bad_input');
+
+  return tx(async (c) => {
+    const r = await lockRound(c, roundId, userId);
+    if (r.status !== 'active') throw new ApiError(409, 'round_finished');
+    const d = r.difficulty as Difficulty;
+
+    // Idempotent retry of an already-counted strike: return the stored verdict, count nothing twice.
+    if (n <= r.strikes) {
+      const old = await c.query('SELECT hit, impact_x FROM strikes WHERE round_id = $1 AND idx = $2', [roundId, n]);
+      return summary(c, userId, r, n, old.rows[0]?.hit ?? false, old.rows[0]?.impact_x ?? 0, [], true);
+    }
+    if (n !== r.strikes + 1) throw new ApiError(409, 'out_of_order', { expected: r.strikes + 1 });
+    if (r.paused_at) throw new ApiError(409, 'paused');
+    if (r.strikes >= config.maxStrikesPerRound) throw new ApiError(409, 'round_full');
+
+    const now = Date.now();
+    const sT = serverGameTime(r, now);
+    if (t < 0 || t > sT + 300 || t < sT - 4000) throw new ApiError(409, 'clock', { serverT: sT });
+    if (r.strikes > 0 && t < r.last_t + minStrikeGap(d)) throw new ApiError(409, 'too_fast');
+    if (x < SHOVEL_MIN - 1e-6 || x > SHOVEL_MAX + 1e-6) throw new ApiError(400, 'bad_position');
+    const maxMove = (SHOVEL_SPEED_SERVER_MAX * (t - r.last_t)) / 1000 + 0.04;
+    if (Math.abs(x - r.last_x) > maxMove) throw new ApiError(409, 'shovel_teleport');
+
+    // The decisive part: the server replays the deterministic simulation itself.
+    const res = resolveStrike(new TargetPath(r.seed, d), d, t, x);
+    const streak = res.hit ? r.streak + 1 : 0;
+    const best = Math.max(r.best_streak, streak);
+
+    await c.query('INSERT INTO strikes (round_id, idx, t_ms, shovel_x, impact_x, hit) VALUES ($1,$2,$3,$4,$5,$6)',
+      [roundId, n, t, x, res.targetX, res.hit]);
+    const upd = await c.query(
+      `UPDATE rounds SET strikes = strikes + 1, hits = hits + $2, misses = misses + $3, streak = $4, best_streak = $5,
+              last_t = $6, last_x = $7, last_activity_at = now() WHERE id = $1 RETURNING *`,
+      [roundId, res.hit ? 1 : 0, res.hit ? 0 : 1, streak, best, t, x]);
+    await c.query(
+      `UPDATE user_stats SET hits = hits + $2, misses = misses + $3, best_streak = GREATEST(best_streak, $4), updated_at = now()
+        WHERE user_id = $1`,
+      [userId, res.hit ? 1 : 0, res.hit ? 0 : 1, streak]);
+    const unlocked = await awardAchievements(c, userId);
+    return summary(c, userId, upd.rows[0], n, res.hit, res.targetX, unlocked, false, sT);
+  });
+}
+
+async function summary(c: PoolClient, userId: number, r: any, n: number, hit: boolean, impactX: number,
+                       newAchievements: string[], replay: boolean, serverT?: number) {
+  const s = (await c.query('SELECT hits, misses, best_streak, rounds_played FROM user_stats WHERE user_id = $1', [userId])).rows[0];
+  return {
+    n, hit, impactX, replay, serverT,
+    round: { strikes: r.strikes, hits: r.hits, misses: r.misses, streak: r.streak, bestStreak: r.best_streak },
+    stats: { hits: s.hits, misses: s.misses, bestStreak: s.best_streak, roundsPlayed: s.rounds_played },
+    newAchievements,
+  };
+}
+
+export async function setPaused(userId: number, roundId: string, paused: boolean) {
+  return tx(async (c) => {
+    const r = await lockRound(c, roundId, userId);
+    if (r.status !== 'active') throw new ApiError(409, 'round_finished');
+    if (paused && !r.paused_at) {
+      await c.query('UPDATE rounds SET paused_at = now(), last_activity_at = now() WHERE id = $1', [roundId]);
+    } else if (!paused && r.paused_at) {
+      await c.query(
+        `UPDATE rounds SET paused_total_ms = paused_total_ms + (extract(epoch FROM (now() - paused_at)) * 1000)::bigint,
+                paused_at = NULL, last_activity_at = now() WHERE id = $1`, [roundId]);
+    }
+    const u = (await c.query('SELECT * FROM rounds WHERE id = $1', [roundId])).rows[0];
+    return { paused: !!u.paused_at, serverT: serverGameTime(u) };
+  });
+}
+
+export async function finishRound(userId: number, roundId: string) {
+  return tx(async (c) => {
+    const r = await lockRound(c, roundId, userId);
+    const newAchievements = await closeRound(c, r);
+    return { finished: true, newAchievements };
+  });
+}
+
+/** Closes rounds nobody touched for a while (tab killed, phone locked, ...). */
+export async function sweepStaleRounds(): Promise<number> {
+  const stale = await pool.query(
+    `SELECT id, user_id FROM rounds WHERE status = 'active' AND paused_at IS NULL
+        AND last_activity_at < now() - ($1 || ' milliseconds')::interval LIMIT 200`, [String(config.roundIdleMs)]);
+  const paused = await pool.query(
+    `SELECT id, user_id FROM rounds WHERE status = 'active' AND paused_at IS NOT NULL
+        AND last_activity_at < now() - interval '1 hour' LIMIT 200`);
+  let n = 0;
+  for (const row of [...stale.rows, ...paused.rows]) {
+    await tx(async (c) => {
+      const r = await c.query('SELECT * FROM rounds WHERE id = $1 FOR UPDATE', [row.id]);
+      if (r.rows[0]) { await closeRound(c, r.rows[0]); n++; }
+    });
+  }
+  return n;
+}
+
+/* ------------------------------------------------------------- leaderboard */
+
+export type Sort = 'hits' | 'streak' | 'accuracy';
+export const MIN_STRIKES_FOR_ACCURACY = 20;
+
+const ORDER: Record<Sort, string> = {
+  hits: 'hits DESC, best_streak DESC, id ASC',
+  streak: 'best_streak DESC, hits DESC, id ASC',
+  accuracy: 'accuracy DESC, hits DESC, id ASC',
+};
+
+export async function leaderboard(userId: number | null, sort: Sort) {
+  if (!ORDER[sort]) throw new ApiError(400, 'bad_sort');
+  const minTotal = sort === 'accuracy' ? MIN_STRIKES_FOR_ACCURACY : 1;
+  const r = await pool.query(
+    `WITH base AS (
+       SELECT u.id, u.public_id, u.first_name, u.last_name, u.username, u.photo_url,
+              s.hits, s.misses, s.best_streak,
+              s.hits::float8 / NULLIF(s.hits + s.misses, 0) AS accuracy
+         FROM user_stats s JOIN users u ON u.id = s.user_id
+        WHERE s.hits + s.misses >= $2),
+     ranked AS (
+       SELECT base.*, ROW_NUMBER() OVER (ORDER BY ${ORDER[sort]}) AS rank FROM base)
+     SELECT * FROM ranked WHERE rank <= 100 OR id = $1 ORDER BY rank`, [userId, minTotal]);
+  const map = (x: any) => ({
+    rank: Number(x.rank), id: x.public_id, name: [x.first_name, x.last_name].filter(Boolean).join(' ') || x.username || 'Player',
+    username: x.username, photoUrl: x.photo_url, hits: x.hits, misses: x.misses, bestStreak: x.best_streak,
+    accuracy: x.accuracy ?? 0, isMe: userId !== null && Number(x.id) === userId,
+  });
+  const rows = r.rows.map(map);
+  return {
+    sort, minStrikesForAccuracy: MIN_STRIKES_FOR_ACCURACY,
+    top: rows.filter((x) => x.rank <= 100),
+    me: rows.find((x) => x.isMe) ?? null,
+  };
+}

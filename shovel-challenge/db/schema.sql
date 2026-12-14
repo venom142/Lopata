@@ -1,0 +1,68 @@
+-- Shovel Challenge schema (PostgreSQL 13+). Idempotent: safe to run on every start.
+
+CREATE TABLE IF NOT EXISTS users (
+  id            BIGSERIAL PRIMARY KEY,
+  telegram_id   BIGINT      NOT NULL UNIQUE,          -- one Telegram ID = one profile
+  public_id     TEXT        NOT NULL UNIQUE,          -- player-facing ID, e.g. SC-7K2M9Q
+  first_name    TEXT        NOT NULL DEFAULT '',
+  last_name     TEXT,
+  username      TEXT,
+  photo_url     TEXT,
+  language_code TEXT,
+  created_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+  last_seen_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS user_stats (
+  user_id       BIGINT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  hits          INTEGER NOT NULL DEFAULT 0,
+  misses        INTEGER NOT NULL DEFAULT 0,
+  best_streak   INTEGER NOT NULL DEFAULT 0,
+  rounds_played INTEGER NOT NULL DEFAULT 0,
+  updated_at    TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS user_stats_hits_idx   ON user_stats (hits DESC, best_streak DESC);
+CREATE INDEX IF NOT EXISTS user_stats_streak_idx ON user_stats (best_streak DESC, hits DESC);
+
+-- One row per game session ("round"). All counters are computed by the server.
+CREATE TABLE IF NOT EXISTS rounds (
+  id               UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id          BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  difficulty       TEXT   NOT NULL CHECK (difficulty IN ('easy','normal','hard','expert')),
+  seed             INTEGER NOT NULL,                  -- seeds the deterministic target path
+  status           TEXT   NOT NULL DEFAULT 'active' CHECK (status IN ('active','finished')),
+  started_at       TIMESTAMPTZ NOT NULL DEFAULT now(),
+  last_activity_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  ended_at         TIMESTAMPTZ,
+  paused_at        TIMESTAMPTZ,
+  paused_total_ms  BIGINT  NOT NULL DEFAULT 0,
+  strikes          INTEGER NOT NULL DEFAULT 0,
+  hits             INTEGER NOT NULL DEFAULT 0,
+  misses           INTEGER NOT NULL DEFAULT 0,
+  streak           INTEGER NOT NULL DEFAULT 0,
+  best_streak      INTEGER NOT NULL DEFAULT 0,
+  last_t           INTEGER NOT NULL DEFAULT 0,        -- game-time of last strike, ms
+  last_x           REAL    NOT NULL DEFAULT 0.5       -- shovel position at last strike
+);
+CREATE INDEX IF NOT EXISTS rounds_user_idx   ON rounds (user_id, started_at DESC);
+CREATE INDEX IF NOT EXISTS rounds_active_idx ON rounds (status, last_activity_at) WHERE status = 'active';
+
+-- Full history of every strike with the server's verdict.
+CREATE TABLE IF NOT EXISTS strikes (
+  id         BIGSERIAL PRIMARY KEY,
+  round_id   UUID    NOT NULL REFERENCES rounds(id) ON DELETE CASCADE,
+  idx        INTEGER NOT NULL,
+  t_ms       INTEGER NOT NULL,
+  shovel_x   REAL    NOT NULL,
+  impact_x   REAL    NOT NULL,                        -- where the target was at impact
+  hit        BOOLEAN NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE (round_id, idx)                              -- a strike can never be counted twice
+);
+
+CREATE TABLE IF NOT EXISTS achievements (
+  user_id     BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  code        TEXT   NOT NULL,
+  unlocked_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (user_id, code)
+);

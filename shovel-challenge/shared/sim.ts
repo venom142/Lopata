@@ -1,0 +1,196 @@
+/**
+ * Deterministic game simulation shared by the browser client and the server.
+ *
+ * The target's trajectory is a pure function of (seed, difficulty, time).
+ * The client only *renders* it and sends strike inputs; the server replays the
+ * same function to decide hit / miss, so a modified client cannot forge results.
+ */
+
+export type Difficulty = 'easy' | 'normal' | 'hard' | 'expert';
+export const DIFFICULTIES: Difficulty[] = ['easy', 'normal', 'hard', 'expert'];
+
+export interface DiffParams {
+  /** crawling speed, field widths per second */
+  crawlSpeed: number;
+  /** dash ("РИВОК") speed, field widths per second */
+  dashSpeed: number;
+  crawlDur: [number, number];
+  dashDur: [number, number];
+  pauseDur: [number, number];
+  /** probability that a new movement segment is a dash / a pause */
+  dashChance: number;
+  pauseChance: number;
+  /** probability that the target reverses direction at a new segment */
+  turnChance: number;
+  /** half width of the hit zone, in field widths */
+  hitHalfWidth: number;
+  /** shovel fall duration, ms (shorter = faster game tempo) */
+  fallMs: number;
+  /** ms the shovel stays in the ground + returns upward before next strike is allowed */
+  recoverMs: number;
+}
+
+export const PARAMS: Record<Difficulty, DiffParams> = {
+  easy: {
+    crawlSpeed: 0.1, dashSpeed: 0.42,
+    crawlDur: [700, 1600], dashDur: [200, 300], pauseDur: [600, 1300],
+    dashChance: 0.1, pauseChance: 0.3, turnChance: 0.2,
+    hitHalfWidth: 0.09, fallMs: 520, recoverMs: 650,
+  },
+  normal: {
+    crawlSpeed: 0.14, dashSpeed: 0.6,
+    crawlDur: [600, 1400], dashDur: [200, 320], pauseDur: [400, 1000],
+    dashChance: 0.17, pauseChance: 0.24, turnChance: 0.32,
+    hitHalfWidth: 0.07, fallMs: 440, recoverMs: 580,
+  },
+  hard: {
+    crawlSpeed: 0.19, dashSpeed: 0.82,
+    crawlDur: [450, 1100], dashDur: [180, 300], pauseDur: [250, 700],
+    dashChance: 0.24, pauseChance: 0.18, turnChance: 0.45,
+    hitHalfWidth: 0.055, fallMs: 370, recoverMs: 500,
+  },
+  expert: {
+    crawlSpeed: 0.25, dashSpeed: 1.05,
+    crawlDur: [300, 800], dashDur: [160, 280], pauseDur: [150, 450],
+    dashChance: 0.3, pauseChance: 0.12, turnChance: 0.6,
+    hitHalfWidth: 0.042, fallMs: 300, recoverMs: 430,
+  },
+};
+
+export const FIELD_MARGIN = 0.07; // target centre stays within [m, 1-m]
+export const SHOVEL_MIN = 0.06;
+export const SHOVEL_MAX = 0.94;
+export const SHOVEL_START = 0.5;
+/** Shovel speed the client uses (field widths / s). Server accepts up to MAX_SERVER. */
+export const SHOVEL_SPEED = 0.75;
+export const SHOVEL_SPEED_SERVER_MAX = 0.9;
+
+export type Mode = 'crawl' | 'dash' | 'pause';
+
+export interface TargetState {
+  /** centre, 0..1 across the field */
+  x: number;
+  /** visible direction: -1 left, 1 right */
+  dir: -1 | 1;
+  mode: Mode;
+  /** index of the movement segment (changes when a new one starts) */
+  seg: number;
+}
+
+/** mulberry32 PRNG */
+function rng(seed: number): () => number {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+interface Segment { t0: number; t1: number; u0: number; v: number; mode: Mode }
+
+export class TargetPath {
+  private segs: Segment[] = [];
+  private rand: () => number;
+  private dirSign = 1;
+  private readonly L = 1 - 2 * FIELD_MARGIN;
+  private readonly p: DiffParams;
+
+  constructor(seed: number, difficulty: Difficulty) {
+    this.p = PARAMS[difficulty];
+    this.rand = rng(seed);
+    this.dirSign = this.rand() < 0.5 ? -1 : 1;
+    const u0 = this.rand() * this.L;
+    // first segment: short pause so the player sees the scene before it moves
+    this.segs.push({ t0: 0, t1: 900, u0, v: 0, mode: 'pause' });
+  }
+
+  private between([a, b]: [number, number]) { return a + this.rand() * (b - a); }
+
+  private extend(): void {
+    const last = this.segs[this.segs.length - 1];
+    const u0 = last.u0 + last.v * ((last.t1 - last.t0) / 1000);
+    const r = this.rand();
+    let mode: Mode;
+    if (r < this.p.pauseChance && last.mode !== 'pause') mode = 'pause';
+    else if (r < this.p.pauseChance + this.p.dashChance && last.mode !== 'dash') mode = 'dash';
+    else mode = 'crawl';
+    if (this.rand() < this.p.turnChance) this.dirSign = -this.dirSign;
+    let dur: number, v: number;
+    if (mode === 'pause') { dur = this.between(this.p.pauseDur); v = 0; }
+    else if (mode === 'dash') { dur = this.between(this.p.dashDur); v = this.dirSign * this.p.dashSpeed; }
+    else { dur = this.between(this.p.crawlDur); v = this.dirSign * this.p.crawlSpeed; }
+    dur = Math.round(dur);
+    this.segs.push({ t0: last.t1, t1: last.t1 + dur, u0, v, mode });
+  }
+
+  stateAt(tMs: number): TargetState {
+    const t = Math.max(0, tMs);
+    while (this.segs[this.segs.length - 1].t1 <= t) this.extend();
+    // binary search
+    let lo = 0, hi = this.segs.length - 1;
+    while (lo < hi) {
+      const mid = (lo + hi + 1) >> 1;
+      if (this.segs[mid].t0 <= t) lo = mid; else hi = mid - 1;
+    }
+    const s = this.segs[lo];
+    const u = s.u0 + s.v * ((t - s.t0) / 1000);
+    const L = this.L;
+    const m = ((u % (2 * L)) + 2 * L) % (2 * L);
+    const rising = m < L;
+    const x = FIELD_MARGIN + (rising ? m : 2 * L - m);
+    const vis = (rising ? 1 : -1) * (s.v === 0 ? this.lastDirBefore(lo) : Math.sign(s.v));
+    return { x, dir: vis >= 0 ? 1 : -1, mode: s.mode, seg: lo };
+  }
+
+  /** visible direction while paused = direction of the previous moving segment */
+  private lastDirBefore(i: number): number {
+    for (let k = i - 1; k >= 0; k--) {
+      const s = this.segs[k];
+      if (s.v !== 0) {
+        const t = s.t1;
+        const u = s.u0 + s.v * ((t - s.t0) / 1000);
+        const m = ((u % (2 * this.L)) + 2 * this.L) % (2 * this.L);
+        return (m < this.L ? 1 : -1) * Math.sign(s.v);
+      }
+    }
+    return 1;
+  }
+}
+
+export interface StrikeResult {
+  hit: boolean;
+  impactT: number;
+  targetX: number;
+  distance: number;
+}
+
+/** Decide the outcome of a strike pressed at game-time `t` with the shovel at `shovelX`. */
+export function resolveStrike(path: TargetPath, difficulty: Difficulty, t: number, shovelX: number): StrikeResult {
+  const p = PARAMS[difficulty];
+  const impactT = t + p.fallMs;
+  const targetX = path.stateAt(impactT).x;
+  const distance = Math.abs(targetX - shovelX);
+  return { hit: distance <= p.hitHalfWidth, impactT, targetX, distance };
+}
+
+export const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
+
+/** Minimum game-time gap between two strikes (fall + recover). */
+export const minStrikeGap = (d: Difficulty) => PARAMS[d].fallMs + PARAMS[d].recoverMs - 60;
+
+export const ACHIEVEMENTS = [
+  { code: 'first_hit', icon: '🎯', metric: 'hits', goal: 1 },
+  { code: 'hits_10', icon: '🔟', metric: 'hits', goal: 10 },
+  { code: 'hits_50', icon: '⭐', metric: 'hits', goal: 50 },
+  { code: 'hits_100', icon: '💯', metric: 'hits', goal: 100 },
+  { code: 'streak_5', icon: '🔥', metric: 'best_streak', goal: 5 },
+  { code: 'streak_10', icon: '⚡', metric: 'best_streak', goal: 10 },
+  { code: 'streak_25', icon: '👑', metric: 'best_streak', goal: 25 },
+  { code: 'rounds_100', icon: '🏆', metric: 'rounds_played', goal: 100 },
+] as const;
+export type AchievementCode = (typeof ACHIEVEMENTS)[number]['code'];
+/** A round counts as "played" when it contains at least this many strikes. */
+export const MIN_STRIKES_FOR_ROUND = 10;
