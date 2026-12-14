@@ -1,7 +1,8 @@
-export interface Stats { hits: number; misses: number; bestStreak: number; roundsPlayed: number; totalStrikes: number; accuracy: number }
+export interface Stats { hits: number; misses: number; bestStreak: number; roundsPlayed: number; totalStrikes: number; accuracy: number; coins: number }
 export interface Profile {
   id: string; firstName: string; lastName: string | null; username: string | null; photoUrl: string | null;
   language: string | null; registeredAt: string; stats: Stats; achievements: { code: string; unlockedAt: string }[];
+  coins: number; ownedCosmetics: string[]; equippedCosmetics: { shovel: string; character: string };
 }
 export interface LbRow {
   rank: number; id: string; name: string; username: string | null; photoUrl: string | null;
