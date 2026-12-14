@@ -178,7 +178,7 @@ async function summary(c: PoolClient, userId: number, r: any, n: number, hit: bo
   return {
     n, hit, impactX, replay, serverT,
     round: { strikes: r.strikes, hits: r.hits, misses: r.misses, streak: r.streak, bestStreak: r.best_streak },
-    stats: { hits: s.hits, misses: s.misses, bestStreak: s.best_streak, roundsPlayed: s.rounds_played, coins: Number(s.coins) },
+    stats: { hits: s.hits, misses: s.misses, bestStreak: s.best_streak, roundsPlayed: s.rounds_played },
     newAchievements,
   };
 }
@@ -274,7 +274,7 @@ export async function buyCosmetic(userId: number, itemId: string) {
     if (!wallet || Number(wallet.coins) < item.price) throw new ApiError(409, 'not_enough_coins');
     await c.query('UPDATE user_stats SET coins = coins - $2, updated_at = now() WHERE user_id = $1', [userId, item.price]);
     await c.query('INSERT INTO user_cosmetics (user_id, item_id) VALUES ($1,$2) ON CONFLICT DO NOTHING', [userId, item.id]);
-    return { ok: true, profile: await getProfile(userId) };
+    return { ok: true };
   });
 }
 
