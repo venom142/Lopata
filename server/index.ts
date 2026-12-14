@@ -80,6 +80,8 @@ async function api(req: http.IncomingMessage, res: http.ServerResponse, url: URL
 
   switch (route) {
     case 'GET /api/me': return send(res, 200, await svc.getProfile(uid));
+    case 'POST /api/shop/buy': return send(res, 200, await svc.buyCosmetic(uid, String(body.itemId || '')));
+    case 'POST /api/shop/equip': return send(res, 200, await svc.equipCosmetic(uid, String(body.itemId || '')));
     case 'POST /api/round/start': return send(res, 200, await svc.startRound(uid, body.difficulty));
     case 'POST /api/round/strike': return send(res, 200, await svc.strike(uid, body));
     case 'POST /api/round/pause': return send(res, 200, await svc.setPaused(uid, body.roundId, true));
