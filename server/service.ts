@@ -66,7 +66,7 @@ export async function getProfile(userId: number) {
 /* ----------------------------------------------------------- achievements */
 
 async function awardAchievements(c: PoolClient, userId: number): Promise<string[]> {
-  const s = (await c.query('SELECT hits, best_streak, rounds_played FROM user_stats WHERE user_id = $1', [userId])).rows[0];
+  const s = (await c.query('SELECT hits, misses, best_streak, rounds_played FROM user_stats WHERE user_id = $1', [userId])).rows[0];
   const eligible = ACHIEVEMENTS.filter((a) => Number(s[a.metric]) >= a.goal).map((a) => a.code);
   if (!eligible.length) return [];
   const r = await c.query(
