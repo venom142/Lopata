@@ -26,6 +26,8 @@ export function GamePage({ active }: { active: boolean }) {
   const [diff, setDiff] = useState<Difficulty>(loadDiff);
   const [sound, setSoundState] = useState(isSoundOn());
   const persistent = auth.status === 'ok';
+  const shovelSkin = auth.status === 'ok' ? auth.profile.equippedCosmetics.shovel : 'shovel_basic';
+  const characterSkin = auth.status === 'ok' ? auth.profile.equippedCosmetics.character : 'char_basic';
   const ready = auth.status !== 'loading';
 
   // keep latest values for engine callbacks without re-creating the engine
@@ -46,6 +48,7 @@ export function GamePage({ active }: { active: boolean }) {
       onNotice: (k) => live.current.toast({ icon: k === 'offline' ? '📡' : '🔄', title: live.current.t(k) }),
     }, persistent);
     engine.current = eng;
+    eng.setCosmetics(shovelSkin, characterSkin);
     (canvasRef.current as any).__engine = eng; // test hook
     void eng.newRound(live.current.diff);
     const onHide = () => { if (document.hidden) eng.pause(); };
@@ -59,6 +62,8 @@ export function GamePage({ active }: { active: boolean }) {
       eng.destroy(); engine.current = null;
     };
   }, [ready, persistent]);
+
+  useEffect(() => { engine.current?.setCosmetics(shovelSkin, characterSkin); }, [shovelSkin, characterSkin]);
 
   // leaving the game tab pauses the round (the clock must not run while nobody plays)
   useEffect(() => { if (!active) engine.current?.pause(); }, [active]);
@@ -106,6 +111,7 @@ export function GamePage({ active }: { active: boolean }) {
   return (
     <section className="game">
       <div className="panel">
+        {auth.status === "ok" && <div className="game-wallet">🪙 {auth.profile.coins.toLocaleString()}</div>}
         <div className="hud" role="status">
           <span>{t('hits')}: <b className="c-green">{counters.hits}</b></span>
           <span>{t('streak')}: <b className="c-amber">{counters.streak}</b></span>
