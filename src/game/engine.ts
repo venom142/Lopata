@@ -45,8 +45,6 @@ export class GameEngine {
   private persistent: boolean;
   private shovelSkin = 'shovel_basic';
   private characterSkin = 'char_basic';
-  private shovelSkin = 'shovel_basic';
-  private characterSkin = 'char_basic';
 
   phase: Phase = 'loading';
   paused = false;
