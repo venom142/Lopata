@@ -32,8 +32,8 @@ export function AchievementsPage() {
               return <div key={a.code} className={'ach ach-' + tier + (done ? ' done' : '')}
                 data-testid={'ach-' + a.code} data-unlocked={done}>
                 <div className="ach-icon">{a.icon}</div>
-                <div className="ach-title">{t(a.code as Key)}</div>
-                <div className="ach-desc">{t((a.code + '_d') as Key)}</div>
+                <div className="ach-title">{tier === 'secret' && !done ? '???' : t(a.code as Key)}</div>
+                <div className="ach-desc">{tier === 'secret' && !done ? t('secret_hidden' as Key) : t((a.code + '_d') as Key)}</div>
                 {done
                   ? <div className="ach-date">✓ {new Date(unlocked.get(a.code)!).toLocaleDateString(lang === 'uk' ? 'uk-UA' : 'ru-RU')}</div>
                   : <div className="ach-prog"><div style={{ width: (cur / a.goal) * 100 + '%' }} /><span>{cur.toLocaleString()}/{a.goal.toLocaleString()}</span></div>}
