@@ -68,11 +68,18 @@ export async function getProfile(userId: number) {
     equippedCosmetics: {
       shovel: equipped.rows.find((x) => x.category === 'shovel')?.item_id ?? 'shovel_basic',
       character: equipped.rows.find((x) => x.category === 'character')?.item_id ?? 'char_basic',
+      background: equipped.rows.find((x) => x.category === 'background')?.item_id ?? 'bg_basic',
     },
   };
 }
 
 /* ----------------------------------------------------------- achievements */
+
+async function shovelCoinMultiplier(c: PoolClient, userId: number): Promise<number> {
+  const r = await c.query("SELECT item_id FROM equipped_cosmetics WHERE user_id = $1 AND category = 'shovel'", [userId]);
+  const item = COSMETICS.find((x) => x.id === (r.rows[0]?.item_id ?? 'shovel_basic'));
+  return 1 + (item?.bonusPercent ?? 0) / 100;
+}
 
 async function awardAchievements(c: PoolClient, userId: number): Promise<string[]> {
   const s = (await c.query('SELECT hits, misses, best_streak, rounds_played, coins FROM user_stats WHERE user_id = $1', [userId])).rows[0];
@@ -83,7 +90,8 @@ async function awardAchievements(c: PoolClient, userId: number): Promise<string[
     [userId, eligible]);
   // Pay every unlocked achievement once, including older achievements earned before this update.
   const rewardCodes = ACHIEVEMENTS.map((a) => a.code);
-  const rewardValues = ACHIEVEMENTS.map((a) => ({ easy: 10, normal: 25, hard: 50, epic: 100, legendary: 200, secret: 300 }[a.tier]));
+  const multiplier = await shovelCoinMultiplier(c, userId);
+  const rewardValues = ACHIEVEMENTS.map((a) => Math.round(({ easy: 10, normal: 25, hard: 50, epic: 100, legendary: 200, secret: 300 }[a.tier]) * multiplier));
   const paid = await c.query(
     `INSERT INTO achievement_rewards (user_id, code, coins_awarded)
        SELECT $1, x.code, x.coins
@@ -105,7 +113,8 @@ async function closeRound(c: PoolClient, round: any): Promise<string[]> {
   if (round.status !== 'active') return [];
   await c.query(`UPDATE rounds SET status = 'finished', ended_at = now(), paused_at = NULL WHERE id = $1`, [round.id]);
   if (round.strikes >= MIN_STRIKES_FOR_ROUND) {
-    await c.query('UPDATE user_stats SET rounds_played = rounds_played + 1, coins = coins + 10, updated_at = now() WHERE user_id = $1', [round.user_id]);
+    const roundCoins = Math.round(10 * await shovelCoinMultiplier(c, Number(round.user_id)));
+    await c.query('UPDATE user_stats SET rounds_played = rounds_played + 1, coins = coins + $2, updated_at = now() WHERE user_id = $1', [round.user_id, roundCoins]);
     return awardAchievements(c, Number(round.user_id));
   }
   return [];
@@ -178,10 +187,11 @@ export async function strike(userId: number, body: { roundId: string; n: number;
       `UPDATE rounds SET strikes = strikes + 1, hits = hits + $2, misses = misses + $3, streak = $4, best_streak = $5,
               last_t = $6, last_x = $7, last_activity_at = now() WHERE id = $1 RETURNING *`,
       [roundId, res.hit ? 1 : 0, res.hit ? 0 : 1, streak, best, t, x]);
+    const hitCoins = res.hit ? Math.round(2 * await shovelCoinMultiplier(c, userId)) : 0;
     await c.query(
       `UPDATE user_stats SET hits = hits + $2, misses = misses + $3, coins = coins + $5, best_streak = GREATEST(best_streak, $4), updated_at = now()
         WHERE user_id = $1`,
-      [userId, res.hit ? 1 : 0, res.hit ? 0 : 1, streak, res.hit ? 2 : 0]);
+      [userId, res.hit ? 1 : 0, res.hit ? 0 : 1, streak, hitCoins]);
     const unlocked = await awardAchievements(c, userId);
     return summary(c, userId, upd.rows[0], n, res.hit, res.targetX, unlocked, false, sT);
   });
