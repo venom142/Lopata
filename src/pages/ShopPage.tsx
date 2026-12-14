@@ -26,22 +26,26 @@ export function ShopPage() {
       toast({ icon: '⚠️', title: code === 'not_enough_coins' ? t('notEnoughCoins') : t('error') });
     } finally { setBusy(null); }
   };
+  const categories = ['shovel', 'background'] as const;
   return <section className="page shop-page">
     <h1>🛒 {t('shopTitle')}</h1>
     <div className="wallet-card">🪙 <b>{profile.coins.toLocaleString()}</b> <span>{t('coins')}</span></div>
-    {(['shovel', 'character'] as const).map((category) => <section className="shop-section" key={category}>
-      <h2>{category === 'shovel' ? t('shopShovels') : t('shopCharacters')}</h2>
+    {categories.map((category) => <section className="shop-section" key={category}>
+      <h2>{category === 'shovel' ? t('shopShovels') : t('shopBackgrounds')}</h2>
       <div className="shop-grid">
         {COSMETICS.filter((item) => item.category === category).map((item) => {
-          const owned = profile.ownedCosmetics.includes(item.id);
+          const owned = profile.ownedCosmetics.includes(item.id) || item.price === 0;
           const equipped = profile.equippedCosmetics[category] === item.id;
           return <article className={'shop-item' + (equipped ? ' equipped' : '')} key={item.id}>
-            <div className={'shop-preview ' + item.id}><CosmeticArt id={item.id} /></div>
-            <b>{t(item.nameKey as Key)}</b>
+            <div className={'shop-preview ' + item.id}>
+              {category === 'shovel' ? <CosmeticArt id={item.id} /> : <span className="background-icon">{item.icon}</span>}
+            </div>
+            <b>{item.icon} {t(item.nameKey as Key)}</b>
             <span className="muted">{t(item.descriptionKey as Key)}</span>
+            {item.bonusPercent !== undefined && <span className="shop-bonus">+{item.bonusPercent}% {t('shopCoinBonus')}</span>}
             {equipped ? <button className="shop-action selected" disabled>{t('shopSelected')}</button>
               : owned ? <button className="shop-action" disabled={!!busy} onClick={() => void act(item.id, 'equip')}>{busy === item.id ? '…' : t('shopEquip')}</button>
-              : <button className="shop-action" disabled={!!busy} onClick={() => void act(item.id, 'buy')}>{busy === item.id ? '…' : item.price === 0 ? t('shopFree') : '🪙 ' + item.price}</button>}
+              : <button className="shop-action" disabled={!!busy} onClick={() => void act(item.id, 'buy')}>{busy === item.id ? '…' : '🪙 ' + item.price.toLocaleString()}</button>}
           </article>;
         })}
       </div>
