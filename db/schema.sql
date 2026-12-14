@@ -83,3 +83,13 @@ CREATE TABLE IF NOT EXISTS equipped_cosmetics (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   PRIMARY KEY (user_id, category)
 );
+
+
+-- Idempotent ledger: each achievement can pay its coin reward only once.
+CREATE TABLE IF NOT EXISTS achievement_rewards (
+  user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  code TEXT NOT NULL,
+  coins_awarded INTEGER NOT NULL CHECK (coins_awarded >= 0),
+  paid_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (user_id, code)
+);
