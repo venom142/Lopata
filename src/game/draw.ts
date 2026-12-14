@@ -20,6 +20,7 @@ export interface Scene {
   gt: number; shake: number;
   shovelX: number; bladeY: number; aim: boolean; ringHalf: number; ringFlash: string | null;
   target: TargetView; particles: Particle[]; texts: FloatText[]; decals: Decal[];
+  shovelSkin: string; characterSkin: string;
 }
 
 /* -------------------------------------------------------------- background */
@@ -64,7 +65,11 @@ function cloud(g: CanvasRenderingContext2D, x: number, y: number, s: number) {
 }
 
 /* ------------------------------------------------------------------ target */
-function drawTarget(g: CanvasRenderingContext2D, t: TargetView) {
+function drawTarget(g: CanvasRenderingContext2D, t: TargetView, skin: string) {
+  const palette = skin === 'char_gold' ? { body: '#d6a62c', dark: '#765018', light: '#ffe08a', helmet: '#b88317', pack: '#8e6417' }
+    : skin === 'char_neon' ? { body: '#20d9c2', dark: '#087d91', light: '#a4fff2', helmet: '#13a9c6', pack: '#126a82' }
+    : skin === 'char_camo' ? { body: '#62803a', dark: '#43591f', light: '#86a24a', helmet: '#556b2f', pack: '#3d4a22' }
+    : { body: '#4777c7', dark: '#24477d', light: '#9cc8ff', helmet: '#315b9d', pack: '#294d82' };
   const px = t.x * W;
   const dash = t.mode === 'dash', pause = t.mode === 'pause';
   const phase = t.gt * (dash ? 0.05 : 0.014);
@@ -88,23 +93,23 @@ function drawTarget(g: CanvasRenderingContext2D, t: TargetView) {
   g.translate(0, bob);
   // legs + boots (crawling kick)
   const kick = Math.sin(phase * 2) * 3;
-  g.fillStyle = '#4b5a2a';
+  g.fillStyle = palette.dark;
   g.beginPath(); g.roundRect(-34, -9, 20, 8, 4); g.fill();
   g.beginPath(); g.roundRect(-30 + kick, -14, 18, 8, 4); g.fill();
   g.fillStyle = '#2f2418';
   g.beginPath(); g.roundRect(-39 + kick * 0.5, -9, 8, 8, 3); g.fill();
   g.beginPath(); g.roundRect(-41 + kick, -14, 8, 7, 3); g.fill();
   // backpack
-  g.fillStyle = '#3d4a22'; g.beginPath(); g.roundRect(-23, -27, 20, 10, 4); g.fill();
+  g.fillStyle = palette.pack; g.beginPath(); g.roundRect(-23, -27, 20, 10, 4); g.fill();
   // torso with camouflage blotches
   g.save(); g.beginPath(); g.roundRect(-25, -20, 44, 18, 8); g.clip();
-  g.fillStyle = '#62803a'; g.fillRect(-25, -20, 44, 18);
-  const blots: [number, number, number, number, string][] = [[-15, -15, 7, 4, '#43591f'], [-3, -8, 8, 4, '#86a24a'], [8, -16, 6, 3.5, '#43591f'], [-19, -6, 6, 3, '#86a24a'], [14, -8, 5, 3, '#43591f']];
+  g.fillStyle = palette.body; g.fillRect(-25, -20, 44, 18);
+  const blots: [number, number, number, number, string][] = [[-15, -15, 7, 4, palette.dark], [-3, -8, 8, 4, palette.light], [8, -16, 6, 3.5, palette.dark], [-19, -6, 6, 3, palette.light], [14, -8, 5, 3, palette.dark]];
   for (const [bx, by, rx, ry, c] of blots) { g.fillStyle = c; g.beginPath(); g.ellipse(bx, by, rx, ry, 0.3, 0, 7); g.fill(); }
   g.restore();
   // arm reaching forward (alternating)
   const reach = Math.sin(phase * 2 + Math.PI) * 5;
-  g.fillStyle = '#62803a'; g.beginPath(); g.roundRect(6, -10, 17 + reach, 7, 3.5); g.fill();
+  g.fillStyle = palette.body; g.beginPath(); g.roundRect(6, -10, 17 + reach, 7, 3.5); g.fill();
   g.fillStyle = '#f0c8a0'; g.beginPath(); g.arc(24 + reach, -6.5, 3.6, 0, 7); g.fill();
   // Small Russian tricolor flag held in the character's forward hand.
   const flagX = 28 + reach;
@@ -122,7 +127,7 @@ function drawTarget(g: CanvasRenderingContext2D, t: TargetView) {
   g.fillStyle = '#f0c8a0'; g.beginPath(); g.ellipse(22, -13, 9.5, 9, 0, 0, 7); g.fill();
   g.fillStyle = '#e0a97d'; g.beginPath(); g.ellipse(31, -11, 2.4, 2, 0, 0, 7); g.fill(); // nose
   // helmet + strap
-  g.fillStyle = '#556b2f'; g.beginPath(); g.ellipse(21.5, -16, 11.5, 9, 0, Math.PI, 0); g.fill();
+  g.fillStyle = palette.helmet; g.beginPath(); g.ellipse(21.5, -16, 11.5, 9, 0, Math.PI, 0); g.fill();
   g.fillRect(10, -16.5, 23, 3);
   g.fillStyle = '#3d4a22'; g.fillRect(10, -15, 23, 1.4);
   g.strokeStyle = '#3d4a22'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(14, -14); g.lineTo(14, -8); g.stroke();
@@ -154,20 +159,24 @@ function star(g: CanvasRenderingContext2D, x: number, y: number, r: number, colo
 }
 
 /* ------------------------------------------------------------------ shovel */
-function drawShovel(g: CanvasRenderingContext2D, x: number, y: number) {
+function drawShovel(g: CanvasRenderingContext2D, x: number, y: number, skin: string) {
+  const colors = skin === 'shovel_gold' ? { shaft: '#8e6516', grip: '#ffdc66', blade: '#ffc928', edge: '#fff0a3' }
+    : skin === 'shovel_neon' ? { shaft: '#075e64', grip: '#44ffe5', blade: '#18d9c9', edge: '#bafff5' }
+    : skin === 'shovel_ice' ? { shaft: '#456b9a', grip: '#b9e8ff', blade: '#8bd9ff', edge: '#e5f8ff' }
+    : { shaft: '#2f3644', grip: '#aab3c2', blade: '#c3cad6', edge: '#eef2f9' };
   const handleLen = 78;
   g.lineCap = 'round'; g.lineJoin = 'round';
   // shaft + T grip (outline then fill)
   const top = y - 18 - handleLen;
-  for (const [w, c] of [[7, '#2f3644'], [4, '#aab3c2']] as const) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(x, y - 14); g.lineTo(x, top); g.stroke(); }
-  g.fillStyle = '#2f3644'; g.beginPath(); g.roundRect(x - 14, top - 6, 28, 10, 4); g.fill();
-  g.fillStyle = '#c3cad6'; g.beginPath(); g.roundRect(x - 12, top - 4, 24, 6, 3); g.fill();
+  for (const [w, c] of [[7, colors.shaft], [4, colors.grip]] as const) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(x, y - 14); g.lineTo(x, top); g.stroke(); }
+  g.fillStyle = colors.shaft; g.beginPath(); g.roundRect(x - 14, top - 6, 28, 10, 4); g.fill();
+  g.fillStyle = colors.grip; g.beginPath(); g.roundRect(x - 12, top - 4, 24, 6, 3); g.fill();
   // blade
   g.beginPath();
   g.moveTo(x - 14, y - 14); g.lineTo(x + 14, y - 14); g.lineTo(x + 14, y + 2);
   g.quadraticCurveTo(x + 14, y + 14, x, y + 21); g.quadraticCurveTo(x - 14, y + 14, x - 14, y + 2); g.closePath();
-  g.fillStyle = '#eef2f9'; g.fill(); g.lineWidth = 2.6; g.strokeStyle = '#323a4b'; g.stroke();
-  g.fillStyle = '#c5cedd'; g.beginPath(); g.moveTo(x, y - 12); g.lineTo(x + 12, y - 12); g.lineTo(x + 12, y + 2); g.quadraticCurveTo(x + 12, y + 12, x, y + 18); g.closePath(); g.fill();
+  g.fillStyle = colors.edge; g.fill(); g.lineWidth = 2.6; g.strokeStyle = '#323a4b'; g.stroke();
+  g.fillStyle = colors.blade; g.beginPath(); g.moveTo(x, y - 12); g.lineTo(x + 12, y - 12); g.lineTo(x + 12, y + 2); g.quadraticCurveTo(x + 12, y + 12, x, y + 18); g.closePath(); g.fill();
   g.fillStyle = '#8190a8'; g.fillRect(x - 6, y - 18, 12, 6); // socket
   g.strokeStyle = '#323a4b'; g.lineWidth = 1.6; g.strokeRect(x - 6, y - 18, 12, 6);
 }
