@@ -5,7 +5,7 @@ import { DIFFICULTIES, type Difficulty } from '../../shared/sim';
 import { useT, type Key } from '../i18n';
 import { useSession } from '../session';
 import { useToast } from '../ui/Toasts';
-import { ACHIEVEMENTS } from '../../shared/sim';
+import { ACHIEVEMENTS, achievementReward } from '../../shared/sim';
 import { Chevron, Hammer, Left, PauseIcon, PlayIcon, Restart, Right, SpeakerOff, SpeakerOn } from '../ui/Icons';
 import { tg } from '../telegram';
 
@@ -42,7 +42,7 @@ export function GamePage({ active }: { active: boolean }) {
       onPaused: setPaused,
       onAchievements: (codes) => codes.forEach((c, i) => setTimeout(() => {
         const a = ACHIEVEMENTS.find((x) => x.code === c);
-        live.current.toast({ icon: a?.icon ?? '🏅', title: live.current.t('newAch'), text: live.current.t(c as Key) });
+        live.current.toast({ icon: a?.icon ?? '🏅', title: live.current.t('newAch'), text: live.current.t(c as Key) + ' · 🪙 +' + achievementReward(c) });
       }, 400 + i * 600)),
       onStats: () => { void live.current.refreshProfile(); },
       onNotice: (k) => live.current.toast({ icon: k === 'offline' ? '📡' : '🔄', title: live.current.t(k) }),
