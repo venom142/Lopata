@@ -81,6 +81,21 @@ async function awardAchievements(c: PoolClient, userId: number): Promise<string[
   const r = await c.query(
     `INSERT INTO achievements (user_id, code) SELECT $1, unnest($2::text[]) ON CONFLICT DO NOTHING RETURNING code`,
     [userId, eligible]);
+  // Pay every unlocked achievement once, including older achievements earned before this update.
+  const rewardCodes = ACHIEVEMENTS.map((a) => a.code);
+  const rewardValues = ACHIEVEMENTS.map((a) => ({ easy: 10, normal: 25, hard: 50, epic: 100, legendary: 200, secret: 300 }[a.tier]));
+  const paid = await c.query(
+    `INSERT INTO achievement_rewards (user_id, code, coins_awarded)
+       SELECT $1, x.code, x.coins
+         FROM unnest($2::text[], $3::int[]) AS x(code, coins)
+         JOIN achievements a ON a.user_id = $1 AND a.code = x.code
+       ON CONFLICT (user_id, code) DO NOTHING
+       RETURNING coins_awarded`,
+    [userId, rewardCodes, rewardValues]);
+  const rewardTotal = paid.rows.reduce((sum, row) => sum + Number(row.coins_awarded), 0);
+  if (rewardTotal > 0) {
+    await c.query('UPDATE user_stats SET coins = coins + $2, updated_at = now() WHERE user_id = $1', [userId, rewardTotal]);
+  }
   return r.rows.map((x) => x.code);
 }
 
