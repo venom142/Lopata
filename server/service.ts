@@ -81,6 +81,23 @@ async function shovelCoinMultiplier(c: PoolClient, userId: number): Promise<numb
   return 1 + (item?.bonusPercent ?? 0) / 100;
 }
 
+/** Apply the equipped shovel bonus without losing fractional coins on small rewards. */
+async function awardCoinsWithShovelBonus(c: PoolClient, userId: number, baseCoins: number): Promise<number> {
+  if (baseCoins <= 0) return 0;
+  const [multiplier, stats] = await Promise.all([
+    shovelCoinMultiplier(c, userId),
+    c.query('SELECT coin_bonus_remainder FROM user_stats WHERE user_id = $1 FOR UPDATE', [userId]),
+  ]);
+  const exact = baseCoins * multiplier + Number(stats.rows[0]?.coin_bonus_remainder ?? 0);
+  const whole = Math.floor(exact + 1e-9);
+  const remainder = Number((exact - whole).toFixed(4));
+  await c.query(
+    'UPDATE user_stats SET coins = coins + $2, coin_bonus_remainder = $3, updated_at = now() WHERE user_id = $1',
+    [userId, whole, remainder],
+  );
+  return whole;
+}
+
 async function awardAchievements(c: PoolClient, userId: number): Promise<string[]> {
   const s = (await c.query('SELECT hits, misses, best_streak, rounds_played, coins FROM user_stats WHERE user_id = $1', [userId])).rows[0];
   const eligible = ACHIEVEMENTS.filter((a) => Number(s[a.metric]) >= a.goal).map((a) => a.code);
@@ -113,8 +130,8 @@ async function closeRound(c: PoolClient, round: any): Promise<string[]> {
   if (round.status !== 'active') return [];
   await c.query(`UPDATE rounds SET status = 'finished', ended_at = now(), paused_at = NULL WHERE id = $1`, [round.id]);
   if (round.strikes >= MIN_STRIKES_FOR_ROUND) {
-    const roundCoins = Math.round(10 * await shovelCoinMultiplier(c, Number(round.user_id)));
-    await c.query('UPDATE user_stats SET rounds_played = rounds_played + 1, coins = coins + $2, updated_at = now() WHERE user_id = $1', [round.user_id, roundCoins]);
+    await c.query('UPDATE user_stats SET rounds_played = rounds_played + 1, updated_at = now() WHERE user_id = $1', [round.user_id]);
+    await awardCoinsWithShovelBonus(c, Number(round.user_id), 10);
     return awardAchievements(c, Number(round.user_id));
   }
   return [];
@@ -187,11 +204,11 @@ export async function strike(userId: number, body: { roundId: string; n: number;
       `UPDATE rounds SET strikes = strikes + 1, hits = hits + $2, misses = misses + $3, streak = $4, best_streak = $5,
               last_t = $6, last_x = $7, last_activity_at = now() WHERE id = $1 RETURNING *`,
       [roundId, res.hit ? 1 : 0, res.hit ? 0 : 1, streak, best, t, x]);
-    const hitCoins = res.hit ? Math.round(2 * await shovelCoinMultiplier(c, userId)) : 0;
     await c.query(
-      `UPDATE user_stats SET hits = hits + $2, misses = misses + $3, coins = coins + $5, best_streak = GREATEST(best_streak, $4), updated_at = now()
+      `UPDATE user_stats SET hits = hits + $2, misses = misses + $3, best_streak = GREATEST(best_streak, $4), updated_at = now()
         WHERE user_id = $1`,
-      [userId, res.hit ? 1 : 0, res.hit ? 0 : 1, streak, hitCoins]);
+      [userId, res.hit ? 1 : 0, res.hit ? 0 : 1, streak]);
+    if (res.hit) await awardCoinsWithShovelBonus(c, userId, 2);
     const unlocked = await awardAchievements(c, userId);
     return summary(c, userId, upd.rows[0], n, res.hit, res.targetX, unlocked, false, sT);
   });
