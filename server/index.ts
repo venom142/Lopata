@@ -5,6 +5,7 @@ import { assertConfig, config } from './config';
 import { migrate, pool } from './db';
 import { AuthError, rateLimit, signToken, validateInitData, verifyToken } from './security';
 import * as svc from './service';
+import { startBot } from './bot';
 
 const MIME: Record<string, string> = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
@@ -123,6 +124,7 @@ async function main() {
   assertConfig();
   await migrate();
   server.listen(config.port, () => console.log(`Shovel Challenge listening on :${config.port}`));
+  startBot();
   const timer = setInterval(() => svc.sweepStaleRounds().catch((e) => console.error('[sweep]', e)), 60_000);
   timer.unref();
   const stop = () => { server.close(); pool.end().finally(() => process.exit(0)); };

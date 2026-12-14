@@ -51,7 +51,7 @@ BOT_TOKEN=... npm run initdata -- --id 1001 --name Alice --username alice
    docker compose up -d --build
    ```
    Caddy сам получит сертификат для `DOMAIN` (DNS A-запись должна указывать на сервер). **Render:** в репозитории есть `render.yaml` (Blueprint: веб-сервис + PostgreSQL). New → Blueprint → выберите репозиторий, задайте `BOT_TOKEN` (подойдёт и уже существующая `TELEGRAM_BOT_TOKEN`); `SESSION_SECRET` сгенерируется сам. Приложение раздаёт и фронтенд, и API, GitHub Pages не нужен. Для других хостингов: сборка `npm install --include=dev && npm run build`, запуск `npm start`, `DATABASE_URL` (и `PGSSL=true`, если БД требует TLS).
-3. **Подключите Mini App.** В BotFather: `/newapp` (или `/mybots` → Bot Settings → Menu Button → URL) и укажите `https://ВАШ_ДОМЕН`.
+3. **Подключите Mini App.** Если задан `WEBAPP_URL` (на Render берётся автоматически из `RENDER_EXTERNAL_URL`), сервер сам пропишет кнопку меню бота и ответит на `/start` кнопкой «Грати». Иначе вручную: В BotFather: `/newapp` (или `/mybots` → Bot Settings → Menu Button → URL) и укажите `https://ВАШ_ДОМЕН`.
 4. Откройте бота в Telegram → кнопка меню → игра. Профиль создаётся при первом входе.
 
 Проверка работоспособности: `GET /api/health`. Резервные копии БД: `pg_dump`.
