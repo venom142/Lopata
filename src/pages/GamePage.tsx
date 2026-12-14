@@ -28,6 +28,7 @@ export function GamePage({ active }: { active: boolean }) {
   const persistent = auth.status === 'ok';
   const shovelSkin = auth.status === 'ok' ? auth.profile.equippedCosmetics.shovel : 'shovel_basic';
   const characterSkin = auth.status === 'ok' ? auth.profile.equippedCosmetics.character : 'char_basic';
+  const backgroundSkin = auth.status === 'ok' ? auth.profile.equippedCosmetics.background : 'bg_basic';
   const ready = auth.status !== 'loading';
 
   // keep latest values for engine callbacks without re-creating the engine
@@ -48,7 +49,7 @@ export function GamePage({ active }: { active: boolean }) {
       onNotice: (k) => live.current.toast({ icon: k === 'offline' ? '📡' : '🔄', title: live.current.t(k) }),
     }, persistent);
     engine.current = eng;
-    eng.setCosmetics(shovelSkin, characterSkin);
+    eng.setCosmetics(shovelSkin, characterSkin, backgroundSkin);
     (canvasRef.current as any).__engine = eng; // test hook
     void eng.newRound(live.current.diff);
     const onHide = () => { if (document.hidden) eng.pause(); };
@@ -63,7 +64,7 @@ export function GamePage({ active }: { active: boolean }) {
     };
   }, [ready, persistent]);
 
-  useEffect(() => { engine.current?.setCosmetics(shovelSkin, characterSkin); }, [shovelSkin, characterSkin]);
+  useEffect(() => { engine.current?.setCosmetics(shovelSkin, characterSkin, backgroundSkin); }, [shovelSkin, characterSkin, backgroundSkin]);
 
   // leaving the game tab pauses the round (the clock must not run while nobody plays)
   useEffect(() => { if (!active) engine.current?.pause(); }, [active]);
