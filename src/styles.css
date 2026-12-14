@@ -152,3 +152,25 @@ main { padding: calc(10px + env(safe-area-inset-top, 0px)) 12px calc(var(--nav-h
 .ach-medal:before,.ach-medal:after{content:'';position:absolute;top:58px;width:19px;height:27px;z-index:0;background:linear-gradient(90deg,#9d2634,#e34b55,#7d1728);clip-path:polygon(0 0,100% 0,85% 100%,50% 76%,15% 100%)}.ach-medal:before{left:14px;transform:rotate(12deg)}.ach-medal:after{right:14px;transform:rotate(-12deg)}.ach-medal span{position:relative;z-index:1;font-size:32px;filter:drop-shadow(0 2px 2px rgba(0,0,0,.35))}
 .ach-medal-normal{background:radial-gradient(circle at 35% 25%,#fff,#b9c8d9 38%,#53677f 75%);box-shadow:0 5px 0 #35475b,0 8px 16px rgba(0,0,0,.35),inset 0 0 0 4px rgba(255,255,255,.35),inset 0 0 0 7px rgba(45,60,80,.3)}.ach-medal-hard{background:radial-gradient(circle at 35% 25%,#ffe2c4,#e18a4a 38%,#713c27 75%);box-shadow:0 5px 0 #542b1d,0 8px 16px rgba(0,0,0,.35),inset 0 0 0 4px rgba(255,255,255,.3),inset 0 0 0 7px rgba(70,35,20,.3)}.ach-medal-epic{background:radial-gradient(circle at 35% 25%,#f9e6ff,#b879ee 38%,#4b267f 75%);box-shadow:0 5px 0 #35185e,0 8px 16px rgba(0,0,0,.35),inset 0 0 0 4px rgba(255,255,255,.3),inset 0 0 0 7px rgba(45,20,70,.3)}.ach-medal-legendary{background:radial-gradient(circle at 35% 25%,#fff8c7,#ffe15b 38%,#a35b12 75%);box-shadow:0 5px 0 #75400b,0 8px 16px rgba(0,0,0,.35),inset 0 0 0 4px rgba(255,255,255,.35),inset 0 0 0 7px rgba(90,50,5,.3)}.ach-medal-secret{background:radial-gradient(circle at 35% 25%,#d5e7ff,#6476ad 38%,#202744 75%);box-shadow:0 5px 0 #151c35,0 8px 16px rgba(0,0,0,.35),inset 0 0 0 4px rgba(255,255,255,.3),inset 0 0 0 7px rgba(10,15,35,.3)}
 .ach-reward{color:var(--amber);font-size:12px;font-weight:800;padding-top:4px}.shop-preview svg{width:68px;height:68px;overflow:visible;filter:drop-shadow(0 5px 3px rgba(0,0,0,.35))}
+
+
+/* Expanded shovel and background shop */
+.shop-bonus{display:inline-flex;align-items:center;justify-content:center;width:fit-content;padding:4px 9px;border-radius:999px;background:rgba(54,190,116,.14);color:var(--green);font-size:12px;font-weight:900}
+.background-icon{font-size:42px;line-height:1;filter:drop-shadow(0 4px 5px rgba(0,0,0,.35))}
+.shop-preview.bg_basic{background:linear-gradient(145deg,#2a62e0,#7bd23a,#8a4a22)}
+.shop-preview.bg_cosmos{background:radial-gradient(circle at 30% 25%,#9e9bff,#25245b 42%,#090d2c)}
+.shop-preview.bg_city{background:linear-gradient(145deg,#101b35,#e59b68)}
+.shop-preview.bg_lava{background:linear-gradient(145deg,#310d12,#ff9a45)}
+.shop-preview.bg_winter{background:linear-gradient(145deg,#527fa9,#f2fbff)}
+.shop-preview.bg_neon{background:linear-gradient(145deg,#170b3b,#ff75df)}
+.shop-preview.bg_forest{background:linear-gradient(145deg,#102f27,#a7d879)}
+.shop-preview.bg_ocean{background:linear-gradient(145deg,#063b62,#8be8ef)}
+.shop-preview.bg_cyberpunk{background:linear-gradient(145deg,#120e35,#ff5db1)}
+.shop-preview.bg_galaxy{background:linear-gradient(145deg,#160d42,#d49aff)}
+.shop-preview.bg_gold{background:linear-gradient(145deg,#4c2b08,#ffe59a)}
+.shop-preview.shovel_military{background:linear-gradient(135deg,#354322,#9eaa67)}
+.shop-preview.shovel_lava{background:linear-gradient(135deg,#692016,#ffb04a)}
+.shop-preview.shovel_crystal{background:linear-gradient(135deg,#4a3c91,#d9c8ff)}
+.shop-preview.shovel_toxic{background:linear-gradient(135deg,#31551b,#c8ff42)}
+.shop-preview.shovel_galaxy{background:linear-gradient(135deg,#30205f,#c58aff)}
+.shop-preview.shovel_diamond{background:linear-gradient(135deg,#477f9b,#f3ffff)}
