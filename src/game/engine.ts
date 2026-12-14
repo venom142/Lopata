@@ -45,6 +45,7 @@ export class GameEngine {
   private persistent: boolean;
   private shovelSkin = 'shovel_basic';
   private characterSkin = 'char_basic';
+  private backgroundSkin = 'bg_basic';
 
   phase: Phase = 'loading';
   paused = false;
@@ -79,7 +80,14 @@ export class GameEngine {
     this.raf = requestAnimationFrame(this.frame);
   }
 
-  setCosmetics(shovel: string, character: string) { this.shovelSkin = shovel; this.characterSkin = character; this.dirty = true; }
+  setCosmetics(shovel: string, character: string, background = 'bg_basic') {
+    this.shovelSkin = shovel; this.characterSkin = character;
+    if (this.backgroundSkin !== background) {
+      this.backgroundSkin = background;
+      this.bg = makeBackground(this.canvas.width, this.canvas.height, this.backgroundSkin);
+    }
+    this.dirty = true;
+  }
 
 
   /* ---------------------------------------------------------------- setup */
@@ -89,7 +97,7 @@ export class GameEngine {
     const w = Math.max(2, Math.round(r.width * dpr)), h = Math.max(2, Math.round(r.height * dpr));
     if (this.canvas.width !== w || this.canvas.height !== h) { this.canvas.width = w; this.canvas.height = h; }
     this.g.setTransform(w / W, 0, 0, h / H, 0, 0);
-    this.bg = makeBackground(w, h);
+    this.bg = makeBackground(w, h, this.backgroundSkin);
     this.dirty = true;
   }
 
