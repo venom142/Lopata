@@ -171,9 +171,9 @@ async function api(req: http.IncomingMessage, res: http.ServerResponse, url: URL
       const platform = String(body.platform || '');
       const urlText = String(body.url || '').trim();
       const claimedViews = Number(body.claimedViews || 0);
-      if (!['tiktok','youtube','telegram','other'].includes(platform) ||
+      if (!['tiktok','youtube','telegram','instagram','facebook','x'].includes(platform) ||
           !Number.isSafeInteger(claimedViews) || claimedViews < 0 || claimedViews > 100000000 ||
-          urlText.length > 500 || !/^https:\/\/(www\.)?(tiktok\.com|youtube\.com|youtu\.be|t\.me|telegram\.me)\//i.test(urlText))
+          urlText.length > 500 || !/^https:\/\/(www\.)?(tiktok\.com|youtube\.com|youtu\.be|t\.me|telegram\.me|instagram\.com|facebook\.com|x\.com)\//i.test(urlText))
         throw new svc.ApiError(400,'bad_promo_submission');
       const duplicate = await pool.query("SELECT 1 FROM promo_submissions WHERE url=$1 AND status<>'rejected' LIMIT 1",[urlText]);
       if (duplicate.rowCount) throw new svc.ApiError(409,'promo_duplicate');
