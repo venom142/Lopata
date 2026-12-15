@@ -36,7 +36,7 @@ export const PARAMS: Record<Difficulty, DiffParams> = {
     crawlSpeed: 0.08, dashSpeed: 0.32,
     crawlDur: [850, 1800], dashDur: [180, 270], pauseDur: [650, 1250],
     dashChance: 0.07, pauseChance: 0.34, turnChance: 0.17,
-    hitHalfWidth: 0.13, fallMs: 580, recoverMs: 690,
+    hitHalfWidth: 0.10, fallMs: 580, recoverMs: 690,
   },
   normal: {
     crawlSpeed: 0.14, dashSpeed: 0.6,
