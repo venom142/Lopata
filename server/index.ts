@@ -275,7 +275,7 @@ async function api(req: http.IncomingMessage, res: http.ServerResponse, url: URL
   if (route === 'GET /api/referral') {
     const r=await pool.query("SELECT referral_code FROM users WHERE id=$1",[uid]);
     const count=await pool.query("SELECT COUNT(*)::int n FROM referrals WHERE inviter_id=$1 AND reward_paid=true",[uid]);
-    return send(res,200,{code:r.rows[0].referral_code,invited:Number(count.rows[0].n),reward:250});
+    return send(res,200,{code:r.rows[0].referral_code,invited:Number(count.rows[0].n),reward:2500});
   }
 
   if (route === 'POST /api/referral/apply') {
@@ -288,8 +288,8 @@ async function api(req: http.IncomingMessage, res: http.ServerResponse, url: URL
       if(inviterId===uid) throw new svc.ApiError(400,'referral_self');
       const inserted=await db.query("INSERT INTO referrals(inviter_id,invited_id) VALUES($1,$2) ON CONFLICT(invited_id) DO NOTHING RETURNING id",[inviterId,uid]);
       if(!inserted.rowCount) throw new svc.ApiError(409,'referral_used');
-      const invited=await db.query("UPDATE user_stats SET coins=coins+100,updated_at=now() WHERE user_id=$1 RETURNING coins",[uid]);
-      await db.query("UPDATE user_stats SET coins=coins+250,updated_at=now() WHERE user_id=$1",[inviterId]);
+      const invited=await db.query("UPDATE user_stats SET coins=coins+1000,updated_at=now() WHERE user_id=$1 RETURNING coins",[uid]);
+      await db.query("UPDATE user_stats SET coins=coins+2500,updated_at=now() WHERE user_id=$1",[inviterId]);
       await db.query("UPDATE referrals SET reward_paid=true WHERE id=$1",[inserted.rows[0].id]);
       return {ok:true,coins:Number(invited.rows[0].coins)};
     });
