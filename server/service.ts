@@ -114,7 +114,7 @@ async function awardAchievements(c: PoolClient, userId: number): Promise<string[
   // Pay every unlocked achievement once, including older achievements earned before this update.
   const rewardCodes = ACHIEVEMENTS.map((a) => a.code);
   const multiplier = await shovelCoinMultiplier(c, userId);
-  const rewardValues = ACHIEVEMENTS.map((a) => Math.round(({ easy: 10, normal: 25, hard: 50, epic: 100, legendary: 200, secret: 300 }[a.tier]) * multiplier));
+  const rewardValues = ACHIEVEMENTS.map((a) => Math.round(({ easy: 100, normal: 250, hard: 500, epic: 1000, legendary: 2000, secret: 3000 }[a.tier]) * multiplier));
   const paid = await c.query(
     `INSERT INTO achievement_rewards (user_id, code, coins_awarded)
        SELECT $1, x.code, x.coins
