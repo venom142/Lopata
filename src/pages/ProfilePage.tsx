@@ -9,7 +9,7 @@ const formatPlayTime = (ms: number, t: (k: any) => string) => {
   const totalMinutes = Math.floor(Math.max(0, ms) / 60000);
   const hours = Math.floor(totalMinutes / 60);
   const minutes = totalMinutes % 60;
-  return hours > 0 ? `${hours} ${minutes} min` : `${minutes} min`;
+  return hours > 0 ? `${hours} ${t('timeHours')} ${minutes} ${t('timeMinutes')}` : `${minutes} ${t('timeMinutes')}`;
 };
 
 export function ProfilePage() {
