@@ -135,3 +135,13 @@ CREATE INDEX IF NOT EXISTS promo_submissions_pending_idx ON promo_submissions(st
 ALTER TABLE promo_submissions DROP CONSTRAINT IF EXISTS promo_submissions_platform_check;
 ALTER TABLE promo_submissions ADD CONSTRAINT promo_submissions_platform_check
   CHECK (platform IN ('tiktok','youtube','telegram','instagram','facebook','x'));
+
+
+-- Admin-controlled limited-time event. One durable row; purchases remain in user_cosmetics forever.
+CREATE TABLE IF NOT EXISTS admin_events (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  event_key TEXT NOT NULL,
+  starts_at TIMESTAMPTZ NOT NULL,
+  ends_at TIMESTAMPTZ NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
