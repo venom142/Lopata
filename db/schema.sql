@@ -166,3 +166,10 @@ CREATE TABLE IF NOT EXISTS promo_code_redemptions (
   PRIMARY KEY (promo_code_id, user_id)
 );
 CREATE INDEX IF NOT EXISTS promo_codes_created_idx ON promo_codes(created_at DESC);
+
+
+-- Daily reward claim history. One claim per player per rolling 24-hour period.
+CREATE TABLE IF NOT EXISTS daily_bonus_claims (
+  user_id BIGINT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  last_claimed_at TIMESTAMPTZ NOT NULL
+);
