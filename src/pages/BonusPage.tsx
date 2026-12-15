@@ -5,7 +5,7 @@ import { useT } from '../i18n';
 import { PromoPage } from './PromoPage';
 import { PromoCodeRedeem } from './PromoCodeRedeem';
 
-type Section = 'menu' | 'ads' | 'codes' | 'daily';
+type Section = 'menu' | 'ads' | 'codes' | 'daily' | 'ton';
 type DailyStatus = { reward: number; canClaim: boolean; nextClaimAt: string | null; lastClaimedAt: string | null };
 
 export function BonusPage() {
@@ -38,6 +38,17 @@ export function BonusPage() {
 
   if (section === 'ads') return <section className="page"><button className="btn ghost" onClick={() => setSection('menu')}>← Назад к бонусам</button><PromoPage /></section>;
   if (section === 'codes') return <section className="page"><button className="btn ghost" onClick={() => setSection('menu')}>← Назад к бонусам</button><h1>🎟️ Промокоды</h1><PromoCodeRedeem /></section>;
+  if (section === 'ton') return <section className="page">
+    <button className="btn ghost" onClick={() => setSection('menu')}>← Назад к бонусам</button>
+    <h1>💎 Награды TON</h1>
+    <div className="card center">
+      <div style={{fontSize:48}}>💎</div>
+      <h2>0.1 TON за 100 000 🪙</h2>
+      <p className="muted">Планируемый курс обмена игровых монет на TON.</p>
+      <div className="notice">Вывод пока не запущен. Сейчас заявки и переводы не принимаются. Сначала нужно подготовить резерв выплат, правила и защиту от накрутки.</div>
+      <p className="muted">Не отправляй никому seed-фразу, пароль или коды от кошелька. Для запуска выплат будут опубликованы отдельные официальные условия.</p>
+    </div>
+  </section>;
   if (section === 'daily') return <section className="page">
     <button className="btn ghost" onClick={() => setSection('menu')}>← Назад к бонусам</button>
     <h1>🎁 Ежедневные бонусы</h1>
@@ -55,6 +66,7 @@ export function BonusPage() {
     <button className="card row-between" style={{width:'100%',textAlign:'left',border:0,color:'inherit'}} onClick={() => setSection('ads')}><span><b>📢 Реклама</b><br/><span className="muted">Получай монеты за продвижение игры</span></span><b>›</b></button>
     <button className="card row-between" style={{width:'100%',textAlign:'left',border:0,color:'inherit'}} onClick={() => setSection('codes')}><span><b>🎟️ Промокоды</b><br/><span className="muted">Вводи промокоды и получай монеты</span></span><b>›</b></button>
     <button className="card row-between" style={{width:'100%',textAlign:'left',border:0,color:'inherit'}} onClick={() => {setSection('daily');void loadDaily();}}><span><b>🎁 Ежедневные бонусы</b><br/><span className="muted">Забирай награду раз в 24 часа</span></span><b>›</b></button>
+    <button className="card row-between" style={{width:'100%',textAlign:'left',border:0,color:'inherit'}} onClick={() => setSection('ton')}><span><b>💎 Награды TON</b><br/><span className="muted">Условия будущего обмена монет</span></span><b>›</b></button>
     <a className="card row-between" href="https://t.me/Lopata_Challenge_top" target="_blank" rel="noopener noreferrer" style={{width:'100%',textAlign:'left',color:'inherit',textDecoration:'none',boxSizing:'border-box'}}>
       <span><b>📢 Telegram-канал</b><br/><span className="muted">Новости, обновления и события Лопата Challenge</span></span><b>↗</b>
     </a>
