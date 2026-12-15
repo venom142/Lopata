@@ -93,14 +93,19 @@ async function api(req: http.IncomingMessage, res: http.ServerResponse, url: URL
         COALESCE(SUM(s.misses),0)::bigint AS misses, COALESCE(SUM(s.coins),0)::bigint AS coins,
         COUNT(*) FILTER (WHERE u.last_seen_at > now() - interval '5 minutes')::int AS active_players,
         COUNT(*) FILTER (WHERE u.created_at >= date_trunc('day', now()))::int AS new_today,
-        COALESCE(SUM(s.play_time_ms),0)::bigint AS play_time_ms,
+        COALESCE(SUM(s.play_time_ms + COALESCE(active.ms,0)),0)::bigint AS play_time_ms,
         (SELECT COUNT(*)::int FROM rounds WHERE status='active' AND last_activity_at > now() - interval '10 minutes') AS active_sessions,
         (SELECT COUNT(*)::int FROM achievements)::int AS achievements_unlocked
-        FROM users u LEFT JOIN user_stats s ON s.user_id=u.id`),
+        FROM users u LEFT JOIN user_stats s ON s.user_id=u.id
+        LEFT JOIN LATERAL (SELECT COALESCE(SUM(GREATEST(0, EXTRACT(EPOCH FROM (COALESCE(r.paused_at,r.last_activity_at)-r.started_at))*1000-r.paused_total_ms)),0)::bigint AS ms
+          FROM rounds r WHERE r.user_id=u.id AND r.status='active') active ON TRUE`),
       pool.query(`SELECT u.id, u.telegram_id::text AS telegram_id, u.public_id, u.first_name, u.last_name, u.username,
-        u.created_at, u.last_seen_at, s.coins, s.hits, s.misses, s.best_streak, s.rounds_played, s.play_time_ms,
+        u.created_at, u.last_seen_at, s.coins, s.hits, s.misses, s.best_streak, s.rounds_played,
+        s.play_time_ms + COALESCE(active.ms,0) AS play_time_ms,
         (SELECT COUNT(*)::int FROM achievements a WHERE a.user_id=u.id) AS achievements
         FROM users u JOIN user_stats s ON s.user_id=u.id
+        LEFT JOIN LATERAL (SELECT COALESCE(SUM(GREATEST(0, EXTRACT(EPOCH FROM (COALESCE(r.paused_at,r.last_activity_at)-r.started_at))*1000-r.paused_total_ms)),0)::bigint AS ms
+          FROM rounds r WHERE r.user_id=u.id AND r.status='active') active ON TRUE
         WHERE $1 = '' OR u.first_name ILIKE $2 OR COALESCE(u.last_name,'') ILIKE $2
           OR COALESCE(u.username,'') ILIKE $2 OR u.telegram_id::text ILIKE $2
           OR u.public_id ILIKE $2 OR u.id::text ILIKE $2
@@ -134,6 +139,7 @@ async function api(req: http.IncomingMessage, res: http.ServerResponse, url: URL
     case 'POST /api/shop/equip': return send(res, 200, await svc.equipCosmetic(uid, String(body.itemId || '')));
     case 'POST /api/round/start': return send(res, 200, await svc.startRound(uid, body.difficulty));
     case 'POST /api/round/strike': return send(res, 200, await svc.strike(uid, body));
+    case 'POST /api/round/heartbeat': return send(res, 200, await svc.heartbeatRound(uid, String(body.roundId || '')));
     case 'POST /api/round/pause': return send(res, 200, await svc.setPaused(uid, body.roundId, true));
     case 'POST /api/round/resume': return send(res, 200, await svc.setPaused(uid, body.roundId, false));
     case 'POST /api/round/finish': return send(res, 200, await svc.finishRound(uid, body.roundId));
