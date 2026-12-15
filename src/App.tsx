@@ -8,15 +8,17 @@ import { ProfilePage } from './pages/ProfilePage';
 import { AchievementsPage } from './pages/AchievementsPage';
 import { ShopPage } from './pages/ShopPage';
 import { AdminPage } from './pages/AdminPage';
+import { PromoPage } from './pages/PromoPage';
 import { api } from './api';
 
-type Tab = 'game' | 'shop' | 'rating' | 'profile' | 'ach' | 'admin';
+type Tab = 'game' | 'shop' | 'rating' | 'profile' | 'ach' | 'promo' | 'admin';
 const NAV: { id: Tab; icon: string; label: Key }[] = [
   { id: 'game', icon: '🎮', label: 'navGame' },
   { id: 'shop', icon: '🛒', label: 'navShop' },
   { id: 'rating', icon: '🏆', label: 'navRating' },
   { id: 'profile', icon: '👤', label: 'navProfile' },
   { id: 'ach', icon: '🏅', label: 'navAch' },
+  { id: 'promo', icon: '📢', label: 'navPromo' },
 ];
 
 export function App() {
@@ -47,9 +49,10 @@ export function App() {
         {tab === 'rating' && <LeaderboardPage />}
         {tab === 'profile' && <ProfilePage />}
         {tab === 'ach' && <AchievementsPage />}
+        {tab === 'promo' && <PromoPage />}
         {tab === 'admin' && isAdmin && <AdminPage />}
       </main>
-      <nav className="nav" style={isAdmin ? { gridTemplateColumns: "repeat(6, 1fr)" } : undefined}>
+      <nav className="nav" style={{ gridTemplateColumns: `repeat(${NAV.length + (isAdmin ? 1 : 0)}, minmax(0, 1fr))` }}>
         {NAV.map((n) => (
           <button key={n.id} className={tab === n.id ? 'on' : ''} aria-current={tab === n.id} data-testid={'nav-' + n.id}
             onClick={() => { if (tab !== n.id) { haptic('select'); setTab(n.id); } }}>
