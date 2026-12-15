@@ -135,7 +135,8 @@ async function awardAchievements(c: PoolClient, userId: number): Promise<string[
 async function closeRound(c: PoolClient, round: any, endedAt = new Date()): Promise<string[]> {
   if (round.status !== 'active') return [];
   const endMs = Math.max(new Date(round.started_at).getTime(), endedAt.getTime());
-  const elapsedMs = Math.max(0, endMs - new Date(round.started_at).getTime() - Number(round.paused_total_ms));
+  const currentPauseMs = round.paused_at ? Math.max(0, endMs - new Date(round.paused_at).getTime()) : 0;
+  const elapsedMs = Math.max(0, endMs - new Date(round.started_at).getTime() - Number(round.paused_total_ms) - currentPauseMs);
   await c.query(`UPDATE rounds SET status = 'finished', ended_at = $2, paused_at = NULL WHERE id = $1`, [round.id, endedAt]);
   await c.query('UPDATE user_stats SET play_time_ms = play_time_ms + $2, updated_at = now() WHERE user_id = $1', [round.user_id, Math.round(elapsedMs)]);
   if (round.strikes >= MIN_STRIKES_FOR_ROUND) {
