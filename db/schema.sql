@@ -178,6 +178,7 @@ CREATE TABLE IF NOT EXISTS daily_bonus_claims (
 -- Daily streak and repeatable daily quests.
 ALTER TABLE daily_bonus_claims ADD COLUMN IF NOT EXISTS streak_days INTEGER NOT NULL DEFAULT 0;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS referral_code TEXT;
+ALTER TABLE users ALTER COLUMN referral_code SET DEFAULT ('LC' || upper(substr(md5(random()::text || clock_timestamp()::text),1,8)));
 UPDATE users SET referral_code='LC' || upper(substr(md5(telegram_id::text),1,8)) WHERE referral_code IS NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS users_referral_code_idx ON users(referral_code);
 CREATE TABLE IF NOT EXISTS referrals (
