@@ -145,3 +145,24 @@ CREATE TABLE IF NOT EXISTS admin_events (
   ends_at TIMESTAMPTZ NOT NULL,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+-- Promo codes: one redemption per player, atomic usage limits.
+CREATE TABLE IF NOT EXISTS promo_codes (
+  id BIGSERIAL PRIMARY KEY,
+  code TEXT NOT NULL UNIQUE,
+  reward_coins INTEGER NOT NULL CHECK (reward_coins > 0 AND reward_coins <= 1000000),
+  max_uses INTEGER NOT NULL CHECK (max_uses > 0 AND max_uses <= 1000000),
+  used_count INTEGER NOT NULL DEFAULT 0 CHECK (used_count >= 0),
+  expires_at TIMESTAMPTZ,
+  active BOOLEAN NOT NULL DEFAULT TRUE,
+  created_by BIGINT NOT NULL REFERENCES users(id),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS promo_code_redemptions (
+  promo_code_id BIGINT NOT NULL REFERENCES promo_codes(id) ON DELETE CASCADE,
+  user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  reward_coins INTEGER NOT NULL CHECK (reward_coins > 0),
+  redeemed_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (promo_code_id, user_id)
+);
+CREATE INDEX IF NOT EXISTS promo_codes_created_idx ON promo_codes(created_at DESC);
