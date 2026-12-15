@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { COSMETICS } from '../../shared/cosmetics';
 import { api, ApiError } from '../api';
 import { useSession } from '../session';
@@ -12,7 +12,7 @@ export function ShopPage() {
   const toast = useToast();
   const [busy, setBusy] = useState<string | null>(null);
   const [eventActive, setEventActive] = useState(false);
-  useState(() => { api<{active:boolean}>('/api/event').then(r=>setEventActive(r.active)).catch(()=>setEventActive(false)); return 0; });
+  useEffect(() => { let live=true; const load=()=>api<{active:boolean}>('/api/event').then(r=>{if(live)setEventActive(r.active)}).catch(()=>{if(live)setEventActive(false)}); void load(); const timer=window.setInterval(load,15000); return ()=>{live=false;window.clearInterval(timer)}; }, []);
   if (auth.status === 'loading') return <section className="page"><div className="empty"><div className="spinner" /></div></section>;
   if (auth.status !== 'ok') return <section className="page"><h1>🛒 {t('navShop')}</h1><div className="notice">{t('loginNeeded')}</div></section>;
   const profile = auth.profile;
