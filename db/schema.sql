@@ -131,3 +131,7 @@ CREATE TABLE IF NOT EXISTS promo_submissions (
 );
 CREATE INDEX IF NOT EXISTS promo_submissions_user_idx ON promo_submissions(user_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS promo_submissions_pending_idx ON promo_submissions(status, created_at ASC);
+
+ALTER TABLE promo_submissions DROP CONSTRAINT IF EXISTS promo_submissions_platform_check;
+ALTER TABLE promo_submissions ADD CONSTRAINT promo_submissions_platform_check
+  CHECK (platform IN ('tiktok','youtube','telegram','instagram','facebook','x'));
