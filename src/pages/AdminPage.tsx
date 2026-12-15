@@ -11,6 +11,7 @@ type Data = {
   stats:{players:number;hits:number|string;misses:number|string;coins:number|string;active_players:number;new_today:number;
     play_time_ms:number|string;active_sessions:number;achievements_unlocked:number};
   users:Player[]; actions:Action[]; promos:{id:number;platform:string;url:string;claimed_views:number;created_at:string;user_id:number;first_name:string;username:string|null;public_id:string}[];
+  event:{event_key:string;starts_at:string;ends_at:string;remaining_seconds:number}|null;
 };
 const num=(v:number|string|undefined)=>Number(v||0);
 const fmt=(v:number|string|undefined)=>num(v).toLocaleString('ru-RU');
@@ -33,16 +34,25 @@ function PromoReview({item,onReview}:{item:Data['promos'][number];onReview:(id:n
 
 export function AdminPage(){
  const [data,setData]=useState<Data|null>(null),[query,setQuery]=useState(''),[amount,setAmount]=useState('100');
- const [busy,setBusy]=useState<number|null>(null),[message,setMessage]=useState(''),[loading,setLoading]=useState(false);
+ const [busy,setBusy]=useState<number|null>(null),[message,setMessage]=useState(''),[loading,setLoading]=useState(false),[eventMinutes,setEventMinutes]=useState('30'),[eventBusy,setEventBusy]=useState(false);
  const load=useCallback(async(q=query)=>{setLoading(true);try{const result=await api<Data>('/api/admin'+(q.trim()?'?q='+encodeURIComponent(q.trim()):''));setData(result);setMessage('')}catch{setMessage('Не удалось загрузить данные админки. Попробуй обновить.')}finally{setLoading(false)}},[query]);
  useEffect(()=>{void load('')},[]);
  const change=async(p:Player,sign:1|-1)=>{const n=Number(amount);if(!Number.isSafeInteger(n)||n<1||n>1000000){setMessage('Введи число от 1 до 1 000 000');return}
   setBusy(p.id);setMessage('');try{await api('/api/admin/coins',{userId:p.id,delta:n*sign});setMessage((sign>0?'Начислено ':'Снято ')+fmt(n)+' монет · '+(p.first_name||'Игрок'));await load()}catch{setMessage('Операция не выполнена. Проверь баланс игрока.')}finally{setBusy(null)}};
+ const startEvent=async()=>{const n=Number(eventMinutes);if(!Number.isSafeInteger(n)||n<1||n>525600){setMessage('Укажи длительность от 1 до 525600 минут.');return}setEventBusy(true);try{await api('/api/admin/event/start',{minutes:n});setMessage('КАБЕЛЬДЖОН АБЮЗ запущен.');await load()}catch{setMessage('Не удалось запустить событие.')}finally{setEventBusy(false)}};
+ const endEvent=async()=>{setEventBusy(true);try{await api('/api/admin/event/end',{});setMessage('Событие завершено.');await load()}catch{setMessage('Не удалось завершить событие.')}finally{setEventBusy(false)}};
  const review=async(id:number,approve:boolean,views:number)=>{try{await api('/api/admin/promo/review',{submissionId:id,approve,verifiedViews:views});setMessage(approve?'Реклама подтверждена, награда начислена.':'Заявка отклонена.');await load()}catch{setMessage('Не удалось обработать заявку. Возможно, её уже проверили.')}};
  const stats=data?.stats;
  return <section className="page admin-page">
   <div className="row-between"><div><div className="muted" style={{fontSize:12,fontWeight:800,letterSpacing:1}}>LOPATA CHALLENGE · CONTROL CENTER</div><h1>🛡️ Мега-админка</h1></div><button className="btn ghost" disabled={loading} onClick={()=>void load()}>↻ Обновить</button></div>
   {message&&<div className="notice">{message}</div>}
+  <div className="card"><h2>🔥 КАБЕЛЬДЖОН АБЮЗ</h2>
+   {data?.event?<p className="notice">Событие активно · осталось {Math.floor(data.event.remaining_seconds/60)} мин {data.event.remaining_seconds%60} сек</p>:<p className="muted">Событие сейчас выключено.</p>}
+   <label className="muted" style={{display:'block',margin:'8px 0'}}>Длительность в минутах</label>
+   <input className="admin-search" inputMode="numeric" value={eventMinutes} onChange={e=>setEventMinutes(e.target.value.replace(/[^0-9]/g,''))} placeholder="Например, 30" />
+   <div className="row-between" style={{gap:8}}><button className="btn" disabled={eventBusy} onClick={()=>void startEvent()}>▶ Запустить событие</button><button className="btn ghost" disabled={eventBusy||!data?.event} onClick={()=>void endEvent()}>■ Завершить</button></div>
+   <p className="muted" style={{fontSize:12}}>Событие завершится автоматически по таймеру. Купленные предметы останутся у игроков навсегда.</p>
+  </div>
   <h2>📊 Общая статистика</h2>
   <div className="stat-grid">
    <div className="stat"><div className="stat-v">{fmt(stats?.players)}</div><div className="stat-k">Всего игроков</div></div>
