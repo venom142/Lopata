@@ -52,9 +52,9 @@ export async function getProfile(userId: number) {
   const p = r.rows[0];
   const activeTime = await pool.query(
     `SELECT COALESCE(SUM(GREATEST(0,
-       EXTRACT(EPOCH FROM (LEAST(COALESCE(paused_at, now()), last_activity_at + ($2::bigint * interval '1 millisecond')) - started_at)) * 1000
+       EXTRACT(EPOCH FROM (COALESCE(paused_at, last_activity_at) - started_at)) * 1000
        - paused_total_ms)), 0)::bigint AS ms
-       FROM rounds WHERE user_id = $1 AND status = 'active'`, [userId, config.roundIdleMs]);
+       FROM rounds WHERE user_id = $1 AND status = 'active'`, [userId]);
   const ach = await pool.query('SELECT code, unlocked_at FROM achievements WHERE user_id = $1', [userId]);
   const owned = await pool.query('SELECT item_id FROM user_cosmetics WHERE user_id = $1', [userId]);
   const equipped = await pool.query('SELECT category, item_id FROM equipped_cosmetics WHERE user_id = $1', [userId]);
@@ -235,6 +235,17 @@ async function summary(c: PoolClient, userId: number, r: any, n: number, hit: bo
   };
 }
 
+/** Keep an active session alive even while the player is not throwing the shovel. */
+export async function heartbeatRound(userId: number, roundId: string) {
+  return tx(async (c) => {
+    const r = await lockRound(c, roundId, userId);
+    if (r.status === 'active' && !r.paused_at) {
+      await c.query('UPDATE rounds SET last_activity_at = now() WHERE id = $1', [roundId]);
+    }
+    return { ok: true };
+  });
+}
+
 export async function setPaused(userId: number, roundId: string, paused: boolean) {
   return tx(async (c) => {
     const r = await lockRound(c, roundId, userId);
@@ -303,14 +314,14 @@ export async function leaderboard(userId: number | null, sort: Sort) {
               COALESCE(active.ms, 0) AS active_play_time_ms
          FROM user_stats s JOIN users u ON u.id = s.user_id
          LEFT JOIN LATERAL (
-           SELECT GREATEST(0, EXTRACT(EPOCH FROM (LEAST(COALESCE(rr.paused_at, now()), rr.last_activity_at + ($3::bigint * interval '1 millisecond')) - rr.started_at)) * 1000 - rr.paused_total_ms)::bigint AS ms
+           SELECT GREATEST(0, EXTRACT(EPOCH FROM (COALESCE(rr.paused_at, rr.last_activity_at) - rr.started_at)) * 1000 - rr.paused_total_ms)::bigint AS ms
              FROM rounds rr WHERE rr.user_id = s.user_id AND rr.status = 'active'
             ORDER BY rr.started_at DESC LIMIT 1
          ) active ON TRUE
         WHERE s.hits + s.misses >= $2),
      ranked AS (
        SELECT base.*, ROW_NUMBER() OVER (ORDER BY ${ORDER[sort]}) AS rank FROM base)
-     SELECT * FROM ranked WHERE rank <= 100 OR id = $1 ORDER BY rank`, [userId, minTotal, config.roundIdleMs]);
+     SELECT * FROM ranked WHERE rank <= 100 OR id = $1 ORDER BY rank`, [userId, minTotal]);
   const map = (x: any) => ({
     rank: Number(x.rank), id: x.public_id, name: [x.first_name, x.last_name].filter(Boolean).join(' ') || x.username || 'Player',
     username: x.username, photoUrl: x.photo_url, hits: x.hits, misses: x.misses, bestStreak: x.best_streak,
