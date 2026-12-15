@@ -1,8 +1,11 @@
 import { createContext, useContext } from 'react';
 
-export type Lang = 'uk' | 'ru';
+export type Lang = 'uk' | 'ru' | 'en';
 
 const uk = {
+  canvasHit: 'ВЛУЧИВ!', canvasMiss: 'ПОВЗ!', canvasDash: 'РИВОК!',
+  event_knife: 'Ніж події', event_character: 'Персонаж події', event_background: 'Фон події', event_item_d: 'Особливий предмет події.',
+  eventShop: 'МАГАЗИН ПОДІЇ', myItems: 'МОЇ ПРЕДМЕТИ', selected: 'Обрано', wear: 'Одягнути', buy: 'Купити',
   hits: 'Влучання', streak: 'Серія', misses: 'Промахів', sound: 'Звук', restart: 'Заново', strike: 'Кинути лопату',
   difficulty: 'Складність', easy: 'Легко', normal: 'Нормально', hard: 'Складно', expert: 'Експерт',
   pause: 'Пауза', resume: 'Продовжити', paused: 'ПАУЗА', loading: 'Завантаження…', left: 'Ліворуч', right: 'Праворуч',
@@ -101,6 +104,9 @@ const uk = {
 
 };
 const ru: typeof uk = {
+  canvasHit: 'ПОПАЛ!', canvasMiss: 'МИМО!', canvasDash: 'РЫВОК!',
+  event_knife: 'Нож события', event_character: 'Персонаж события', event_background: 'Фон события', event_item_d: 'Особый предмет события.',
+  eventShop: 'МАГАЗИН СОБЫТИЯ', myItems: 'МОИ ПРЕДМЕТЫ', selected: 'Выбрано', wear: 'Надеть', buy: 'Купить',
   hits: 'Попадания', streak: 'Серия', misses: 'Промахов', sound: 'Звук', restart: 'Заново', strike: 'Бросить лопату',
   difficulty: 'Сложность', easy: 'Легко', normal: 'Нормально', hard: 'Сложно', expert: 'Эксперт',
   pause: 'Пауза', resume: 'Продолжить', paused: 'ПАУЗА', loading: 'Загрузка…', left: 'Влево', right: 'Вправо',
@@ -199,15 +205,112 @@ const ru: typeof uk = {
 
 };
 
-export const DICT = { uk, ru };
+const en: typeof uk = {
+  ...ru,
+  canvasHit: 'HIT!', canvasMiss: 'MISS!', canvasDash: 'DASH!',
+  hits: 'Hits', streak: 'Streak', misses: 'Misses', sound: 'Sound', restart: 'Restart', strike: 'Throw shovel',
+  difficulty: 'Difficulty', easy: 'Easy', normal: 'Normal', hard: 'Hard', expert: 'Expert',
+  pause: 'Pause', resume: 'Resume', paused: 'PAUSED', loading: 'Loading…', left: 'Left', right: 'Right',
+  navGame: 'PLAY', navShop: 'SHOP', navRating: 'RANKING', navProfile: 'PROFILE', navAch: 'ACHIEVEMENTS', navBonuses: 'BONUSES',
+  promoTitle: 'Promote the game', promoRate: '100 coins for every 1,000 verified views',
+  promoInfo: 'Publish a public video or post about Lopata Challenge. Views are checked manually by an administrator.',
+  promoPlatform: 'Platform', promoUrl: 'Publication link', promoViews: 'Views shown in statistics',
+  promoSubmit: 'Submit for review', promoPending: 'Pending review', promoApproved: 'Approved', promoRejected: 'Rejected',
+  promoHistory: 'My submissions', promoNoSubmissions: 'No submissions yet.', promoReward: 'Reward',
+  promoVerified: 'Verified views', promoRules: 'Only public posts genuinely promoting Lopata Challenge are accepted. Fake views, duplicate links and falsified statistics are not rewarded.',
+  guestTitle: 'Guest mode', guestText: 'Open the game in Telegram to save your progress and appear in the leaderboard.',
+  offline: 'Server connection lost. Retrying…', desync: 'Server sync issue — a new round has started.',
+  authFailed: 'Could not sign in with Telegram', retry: 'Try again',
+  ratingTitle: 'Global leaderboard', sortHits: 'Hits', sortStreak: 'Streak', sortAccuracy: 'Accuracy',
+  yourPosition: 'Your position', notRanked: 'Play a few strikes to enter the leaderboard',
+  accuracyNote: 'Accuracy ranking includes players with 20 or more strikes', empty: 'No players yet. Be the first!',
+  bestStreak: 'Best streak', accuracy: 'Accuracy', total: 'Total strikes', rounds: 'Rounds played', playTime: 'Time played',
+  registered: 'Registered', playerId: 'Player ID', copied: 'Copied', language: 'Language',
+  backToTg: 'Back to Telegram', loginNeeded: 'Your profile is created automatically when you open the game through Telegram.',
+  achievementsTitle: 'Achievements', unlocked: 'Unlocked', newAch: 'New achievement',
+  first_hit: 'First hit', first_hit_d: 'Hit the target for the first time',
+  hits_10: 'Getting started', hits_10_d: 'Land 10 hits', hits_25: 'Nice start', hits_25_d: 'Land 25 hits',
+  streak_3: 'Triple hit', streak_3_d: 'Land 3 hits in a row', streak_5: 'On a roll', streak_5_d: 'Land 5 hits in a row',
+  misses_25: 'First mistakes', misses_25_d: 'Miss 25 times', misses_10: 'Not perfect', misses_10_d: 'Miss 10 times',
+  hits_50: 'Sharp shooter', hits_50_d: 'Land 50 hits', hits_100: 'One hundred!', hits_100_d: 'Land 100 hits',
+  hits_250: 'Bronze master', hits_250_d: 'Land 250 hits', streak_10: 'Stay focused', streak_10_d: 'Land 10 hits in a row',
+  streak_15: 'Dead on', streak_15_d: 'Land 15 hits in a row', hits_750: 'Skilled player', hits_750_d: 'Reach 750 hits',
+  misses_100: 'Keep going', misses_100_d: 'Miss 100 times', misses_50: 'Off target', misses_50_d: 'Miss 50 times',
+  hits_500: 'Silver shovel', hits_500_d: 'Land 500 hits', hits_1000: 'Golden shovel', hits_1000_d: 'Land 1,000 hits',
+  hits_2500: 'Diamond accuracy', hits_2500_d: 'Land 2,500 hits', streak_20: 'Twenty in a row', streak_20_d: 'Land 20 hits in a row',
+  streak_30: 'Accuracy king', streak_30_d: 'Land 30 hits in a row', hits_1500: 'Accuracy pro', hits_1500_d: 'Reach 1,500 hits',
+  misses_500: 'Persistence', misses_500_d: 'Miss 500 times', misses_250: 'Patience', misses_250_d: 'Miss 250 times',
+  hits_5000: 'Epic master', hits_5000_d: 'Land 5,000 hits', hits_10000: 'Arena legend', hits_10000_d: 'Land 10,000 hits',
+  hits_25000: 'Incredible aim', hits_25000_d: 'Land 25,000 hits', streak_40: 'Hit storm', streak_40_d: 'Land 40 hits in a row',
+  streak_50: 'Unstoppable', streak_50_d: 'Land 50 hits in a row', hits_7500: 'Arena sniper', hits_7500_d: 'Reach 7,500 hits',
+  misses_2000: 'Resilience', misses_2000_d: 'Miss 2,000 times', hits_50000: 'Mythic accuracy', hits_50000_d: 'Land 35,000 hits',
+  hits_100000: 'Immortal legend', hits_100000_d: 'Land 50,000 hits', streak_75: 'Impossible streak', streak_75_d: 'Land 75 hits in a row',
+  streak_100: 'One hundred straight', streak_100_d: 'Land 100 hits in a row', hits_20000: 'Accuracy legend', hits_20000_d: 'Reach 20,000 hits',
+  hits_777: 'Lucky number', hits_777_d: 'Reach 777 hits', streak_13: 'Number 13', streak_13_d: 'Land 13 hits in a row',
+  misses_666: 'Dark side', misses_666_d: 'Miss 666 times', secret_hidden: 'Complete the hidden requirement',
+  category_easy: 'Easy', category_normal: 'Normal', category_hard: 'Hard', category_epic: 'Epic', category_legendary: 'Legendary', category_secret: 'Secret',
+  tapToPlay: 'Tap to enable sound', roundNote: 'A round counts after at least 10 strikes',
+  error: 'Error', reload: 'Reload', coins: 'coins', shopTitle: 'Shop', shopShovels: 'Shovels', shopCharacters: 'Characters',
+  shopBought: 'Item purchased', shopEquipped: 'Item equipped', shopSelected: 'Equipped', shopEquip: 'Equip', shopFree: 'Claim',
+  notEnoughCoins: 'Not enough coins', shopEarn: 'Earn coins with accurate throws and in-game achievements.',
+  skin_shovel_basic: 'Classic', skin_shovel_basic_d: 'A standard steel shovel.',
+  skin_shovel_gold: 'Golden', skin_shovel_gold_d: 'A golden shine.', skin_shovel_neon: 'Neon', skin_shovel_neon_d: 'A bright turquoise style.',
+  skin_shovel_ice: 'Ice', skin_shovel_ice_d: 'Cold blue metal.', skin_shovel_military: 'Military', skin_shovel_military_d: 'A durable camouflage shovel.',
+  skin_shovel_lava: 'Lava', skin_shovel_lava_d: 'A heated shovel with fiery tones.', skin_shovel_crystal: 'Crystal', skin_shovel_crystal_d: 'A clear glowing crystal.',
+  skin_shovel_toxic: 'Toxic', skin_shovel_toxic_d: 'A vivid neon look.', skin_shovel_galaxy: 'Galaxy', skin_shovel_galaxy_d: 'Cosmic glow across the metal.',
+  skin_shovel_diamond: 'Diamond', skin_shovel_diamond_d: 'A rare shovel with a diamond shine.',
+  bg_basic: 'Default', bg_basic_d: 'The standard game field.', bg_cosmos: 'Cosmos', bg_cosmos_d: 'A dark starry sky.',
+  bg_city: 'Night city', bg_city_d: 'City lights at night.', bg_lava: 'Lava', bg_lava_d: 'A hot volcanic palette.',
+  bg_winter: 'Winter', bg_winter_d: 'An icy winter landscape.', bg_neon: 'Neon', bg_neon_d: 'Bright purple and turquoise colors.',
+  bg_forest: 'Forest', bg_forest_d: 'Forest green tones.', bg_ocean: 'Underwater', bg_ocean_d: 'Deep ocean blues.',
+  bg_cyberpunk: 'Cyberpunk', bg_cyberpunk_d: 'A neon city of the future.', bg_galaxy: 'Galaxy', bg_galaxy_d: 'Purple cosmic glow.',
+  bg_gold: 'Gold', bg_gold_d: 'A luxurious golden palette.', shopBackgrounds: 'Backgrounds', shopCoinBonus: 'coin bonus',
+  skin_char_basic: 'Blue', skin_char_basic_d: 'A blue character outfit.', skin_char_camo: 'Camouflage', skin_char_camo_d: 'A classic camouflage outfit.',
+  skin_char_gold: 'Golden', skin_char_gold_d: 'A golden outfit and helmet.', skin_char_neon: 'Neon', skin_char_neon_d: 'A turquoise neon look',
+  event_knife: 'Event knife', event_character: 'Event character', event_background: 'Event background', event_item_d: 'A special event item.',
+  eventShop: 'EVENT SHOP', myItems: 'MY ITEMS', selected: 'Equipped', wear: 'Equip', buy: 'Buy',
+  language: 'Language',
+  promoBack: 'Back to bonuses', promoHow: 'How to earn coins', promoInstructions: 'Publish a public video or post about Lopata Challenge. After manual review, the administrator will verify the views and add your reward.',
+  promoRealViews: 'Only genuine views are accepted. Fake views, private posts, duplicate links and falsified statistics are not rewarded. At least 1,000 views are required to submit.',
+  promoMin: 'Minimum required: 1,000 views.', promoFullLink: 'Enter the full link to a public post.',
+  promoWrongPlatform: 'This link does not match the selected platform.', promoSending: 'Submitting…', promoSent: 'Submission sent! The administrator will receive a Telegram notification. Its status will appear below.',
+  promoDuplicate: 'This link has already been submitted.', promoLimit: 'You already have 5 submissions under review.',
+  promoBad: 'Check the platform, link and view count (minimum 1,000).', promoNetwork: 'Connection lost. Please try again.',
+  promoFailed: 'Could not submit. Please try again later.', promoApprovedStatus: 'Approved', promoBackBonuses: 'Back to bonuses',
+  bonusTitle: 'Bonuses', bonusChoose: 'Choose a bonus to claim.', adsTitle: 'Promote the game', adsDesc: 'Earn coins by promoting the game',
+  codesTitle: 'Promo codes', codesDesc: 'Enter promo codes to receive coins', dailyTitle: 'Daily bonus', dailyDesc: 'A login streak of up to 7 days',
+  questsTitle: 'Daily quests', questsDesc: 'Complete quests and collect coins', referralTitle: 'Invite a friend', referralDesc: 'Invite friends using your personal link',
+  tonTitle: 'TON rewards', tonDesc: 'Planned coin exchange terms', channelTitle: 'Telegram channel', channelDesc: 'News, updates and Lopata Challenge events',
+  dailyExplain: 'Log in once every 24 hours. If you miss more than 48 hours, your streak resets.',
+  dayOf: 'Day {day} of 7', loginStreak: 'Login streak', nextBonus: 'Next bonus', alreadyClaimed: 'Already claimed',
+  claimReward: 'Claim reward', claiming: 'Claiming…', nextBonusLabel: 'Next bonus: {date}',
+  dailyClaimSuccess: 'Received +{reward} coins! Streak: {days} days. Balance: {coins}',
+  dailyClaimCooldown: 'You have already claimed this bonus. Come back later!', dailyClaimFailed: 'Could not claim the bonus.',
+  questsRefresh: 'Quests refresh every day.', questDone: 'Completed', questClaimed: 'Reward claimed', questReady: 'Ready to claim', questProgress: 'In progress',
+  questClaim: 'Claim reward', questDo: 'Complete the quest', questSuccess: 'Quest completed! +{reward} coins',
+  questAlready: 'Reward already claimed.', questNeed: 'Complete the quest first.',
+  referralHeading: 'Invite a friend', referralLinkTitle: 'Your referral link',
+  referralDescription: 'Your friend must open your personal link, start the bot and tap “Play”. They receive 1,000 coins, and you receive 2,500 coins.',
+  referralShare: 'Share link', referralCopy: 'Copy link', referralCopied: 'Referral link copied!', linkCopied: 'Link copied!',
+  copyFailed: 'Could not copy the link.', invited: 'INVITED',
+  tonRate: '0.1 TON per 100,000 coins', tonPlan: 'Planned exchange rate from in-game coins to TON.',
+  tonDisabled: 'Withdrawals are not available yet. Requests and transfers are not accepted.',
+  walletSafety: 'Never share your seed phrase, password or wallet codes.',
+  referralShareText: 'Join Lopata Challenge! Get a 100-coin bonus using my link:',
+  eventShopTitle: 'EVENT ABUSE · {mode}', eventModeShop: 'SPECIAL SHOP', eventModeOwned: 'MY ITEMS',
+  timeHours: 'h', timeMinutes: 'min', playerFallback: 'Player',
+};
+
+export const DICT = { uk, ru, en };
 export type Key = keyof typeof uk;
 
 export function detectLang(tgLang?: string | null): Lang {
   try {
     const saved = localStorage.getItem('sc_lang');
-    if (saved === 'uk' || saved === 'ru') return saved;
+    if (saved === 'uk' || saved === 'ru' || saved === 'en') return saved;
   } catch { /* storage may be unavailable */ }
   if (tgLang === 'ru' || tgLang === 'be') return 'ru';
+  if (tgLang === 'en' || tgLang?.startsWith('en-')) return 'en';
   return 'uk';
 }
 
