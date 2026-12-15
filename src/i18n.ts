@@ -3,6 +3,7 @@ import { createContext, useContext } from 'react';
 export type Lang = 'uk' | 'ru' | 'en';
 
 const uk = {
+  quest_hits20: 'Зробити 20 влучань', quest_hits50: 'Зробити 50 влучань', quest_strikes50: 'Зробити 50 кидків',
   canvasHit: 'ВЛУЧИВ!',
   canvasMiss: 'ПОВЗ!',
   canvasDash: 'РИВОК!',
@@ -307,6 +308,7 @@ const uk = {
   playerFallback: 'Гравець',
 };
 const ru: typeof uk = {
+  quest_hits20: 'Сделать 20 попаданий', quest_hits50: 'Сделать 50 попаданий', quest_strikes50: 'Совершить 50 бросков',
   canvasHit: 'ПОПАЛ!',
   canvasMiss: 'МИМО!',
   canvasDash: 'РЫВОК!',
@@ -613,6 +615,7 @@ const ru: typeof uk = {
 
 const en: typeof uk = {
   ...ru,
+  quest_hits20: 'Land 20 hits', quest_hits50: 'Land 50 hits', quest_strikes50: 'Make 50 throws',
   canvasHit: 'HIT!',
   canvasMiss: 'MISS!',
   canvasDash: 'DASH!',
