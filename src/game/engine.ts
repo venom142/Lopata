@@ -333,7 +333,7 @@ export class GameEngine {
       target: { x: st.x, dir: st.dir, mode: st.mode, stun, gt }, shovelSkin: this.shovelSkin, characterSkin: this.characterSkin,
       particles: this.particles, texts: this.texts, decals: this.decals,
     };
-    drawScene(this.g, this.bg!, scene);
+    drawScene(this.g, this.bg!, scene, this.eventImage);
   };
 
   private drawLoading() {
