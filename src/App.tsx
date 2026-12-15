@@ -7,8 +7,10 @@ import { LeaderboardPage } from './pages/LeaderboardPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { AchievementsPage } from './pages/AchievementsPage';
 import { ShopPage } from './pages/ShopPage';
+import { AdminPage } from './pages/AdminPage';
+import { api } from './api';
 
-type Tab = 'game' | 'shop' | 'rating' | 'profile' | 'ach';
+type Tab = 'game' | 'shop' | 'rating' | 'profile' | 'ach' | 'admin';
 const NAV: { id: Tab; icon: string; label: Key }[] = [
   { id: 'game', icon: '🎮', label: 'navGame' },
   { id: 'shop', icon: '🛒', label: 'navShop' },
@@ -21,6 +23,8 @@ export function App() {
   const { t } = useT();
   const { auth, retry } = useSession();
   const [tab, setTab] = useState<Tab>('game');
+  const [isAdmin, setIsAdmin] = useState(false);
+  useEffect(() => { if (auth.status === 'ready') api('/api/admin').then(() => setIsAdmin(true)).catch(() => setIsAdmin(false)); }, [auth.status]);
 
   // Telegram's native Back button: returns to the game screen, or to the chat from the game screen.
   useEffect(() => setBackButton(true, () => (tab === 'game' ? closeApp() : setTab('game'))), [tab]);
@@ -43,14 +47,16 @@ export function App() {
         {tab === 'rating' && <LeaderboardPage />}
         {tab === 'profile' && <ProfilePage />}
         {tab === 'ach' && <AchievementsPage />}
+        {tab === 'admin' && isAdmin && <AdminPage />}
       </main>
-      <nav className="nav">
+      <nav className="nav" style={isAdmin ? { gridTemplateColumns: "repeat(6, 1fr)" } : undefined}>
         {NAV.map((n) => (
           <button key={n.id} className={tab === n.id ? 'on' : ''} aria-current={tab === n.id} data-testid={'nav-' + n.id}
             onClick={() => { if (tab !== n.id) { haptic('select'); setTab(n.id); } }}>
             <span className="nav-icon">{n.icon}</span><span className="nav-label">{t(n.label)}</span>
           </button>
         ))}
+        {isAdmin && <button className={tab === 'admin' ? 'on' : ''} onClick={() => setTab('admin')}><span className="nav-icon">🛡️</span><span className="nav-label">АДМИН</span></button>}
       </nav>
     </div>
   );
