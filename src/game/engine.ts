@@ -93,9 +93,14 @@ export class GameEngine {
   /* ---------------------------------------------------------------- setup */
   private resize() {
     const r = this.canvas.getBoundingClientRect();
-    // A 2x backing store keeps the canvas crisp on iPhone while avoiding the large GPU/memory cost of 3x screens.\n    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    // Keep Android's GPU/memory load lower; iOS and desktop retain a sharper 2x canvas.
+    const root = document.documentElement;
+    const dprLimit = root.classList.contains('platform-android') ? 1.5 : 2;
+    const dpr = Math.min(window.devicePixelRatio || 1, dprLimit);
     const w = Math.max(2, Math.round(r.width * dpr)), h = Math.max(2, Math.round(r.height * dpr));
-    if (this.canvas.width !== w || this.canvas.height !== h) { this.canvas.width = w; this.canvas.height = h; }
+    const changed = this.canvas.width !== w || this.canvas.height !== h;
+    if (!changed && this.bg) return;
+    if (changed) { this.canvas.width = w; this.canvas.height = h; }
     this.g.setTransform(w / W, 0, 0, h / H, 0, 0);
     this.bg = makeBackground(w, h, this.backgroundSkin);
     this.dirty = true;
