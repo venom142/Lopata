@@ -40,7 +40,7 @@ export function AchievementsPage() {
               const cur = Math.min(val(a.metric), a.goal);
               return <div key={a.code} className={'ach ach-' + tier + (done ? ' done' : '')}
                 data-testid={'ach-' + a.code} data-unlocked={done}>
-                <div className={"ach-medal ach-medal-" + tier + " ach-art"} role="img" aria-label={tier === "secret" && !done ? "Секретное достижение" : String(a.icon)}><span className={"ach-badge-icon ach-badge-" + (tier === "secret" && !done ? 14 : BADGE_BY_CODE[a.code] ?? 4)} /><i /><b /></div>
+                <div className={"ach-medal ach-medal-" + tier + " ach-art"} role="img" aria-label={tier === "secret" && !done ? t("secret_hidden") : String(a.icon)}><span className={"ach-badge-icon ach-badge-" + (tier === "secret" && !done ? 14 : BADGE_BY_CODE[a.code] ?? 4)} /><i /><b /></div>
                 <div className="ach-title">{tier === 'secret' && !done ? '???' : t(a.code as Key)}</div>
                 <div className="ach-desc">{tier === 'secret' && !done ? t('secret_hidden' as Key) : t((a.code + '_d') as Key)}</div>
                 {done
