@@ -547,3 +547,16 @@ button,.btn,.pill,.shop-action{line-height:1.2;white-space:normal}
 .shop-item>.muted,.ach-desc{line-height:1.4}
 input,textarea{font:inherit;line-height:1.4;padding:12px 13px}
 @media(max-width:380px){.difficulty-trigger{min-height:54px}.nav-label{font-size:8px}.card,.panel{padding:13px}}
+
+/* Custom platform picker — no native Android select sheet */
+.platform-picker{position:relative;width:100%;margin:8px 0 14px}
+.platform-trigger{width:100%;min-height:54px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 15px;border-radius:15px;background:#192327;border:1px solid #45594b;color:#f1f5e9;text-align:left;font-weight:800}
+.platform-chevron{font-size:23px;color:#dafa7b;line-height:1}
+.platform-menu{position:absolute;left:0;right:0;bottom:calc(100% + 8px);z-index:50;padding:6px;border-radius:17px;background:#182125;border:1px solid #45564b;box-shadow:0 18px 44px rgba(0,0,0,.58);max-height:min(52vh,340px);overflow:auto;animation:menu-in .14s ease-out}
+.platform-option{width:100%;min-height:49px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 13px;border-radius:11px;color:#e9eee7;text-align:left;font-size:15px;font-weight:750}
+.platform-option+.platform-option{margin-top:3px}
+.platform-option.selected{background:rgba(216,250,104,.13);color:#e1ff9a}
+.platform-check{width:23px;height:23px;display:grid;place-items:center;flex:none;border:1px solid #53645a;border-radius:50%;color:#dafa7b}
+.platform-option.selected .platform-check{background:#dafa7b;color:#18200f;border-color:#dafa7b}
+.daily-streak{display:flex;align-items:center;justify-content:center;gap:7px;margin:8px 0 0;padding:10px 12px;border:1px solid rgba(216,250,104,.15);border-radius:12px;background:rgba(216,250,104,.055);color:#d7e6c8;font-weight:750;font-size:14px;line-height:1.35}
+.daily-streak b{color:#e4ff9a;font-variant-numeric:tabular-nums}
