@@ -113,3 +113,21 @@ CREATE TABLE IF NOT EXISTS admin_actions (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS admin_actions_created_idx ON admin_actions (created_at DESC);
+
+
+-- Player-submitted promotion links; rewards are paid only after admin verifies public views.
+CREATE TABLE IF NOT EXISTS promo_submissions (
+  id BIGSERIAL PRIMARY KEY,
+  user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  platform TEXT NOT NULL CHECK (platform IN ('tiktok','youtube','telegram','other')),
+  url TEXT NOT NULL,
+  claimed_views INTEGER NOT NULL DEFAULT 0 CHECK (claimed_views >= 0),
+  verified_views INTEGER NOT NULL DEFAULT 0 CHECK (verified_views >= 0),
+  reward_coins INTEGER NOT NULL DEFAULT 0 CHECK (reward_coins >= 0),
+  status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','approved','rejected')),
+  review_note TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  reviewed_at TIMESTAMPTZ
+);
+CREATE INDEX IF NOT EXISTS promo_submissions_user_idx ON promo_submissions(user_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS promo_submissions_pending_idx ON promo_submissions(status, created_at ASC);
