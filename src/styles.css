@@ -215,6 +215,25 @@ main { padding: calc(10px + env(safe-area-inset-top, 0px)) 12px calc(var(--nav-h
   .select-wrap select { font-size: 16px; }
   .scene, .scene canvas { touch-action: none; }
 }
+/* Mobile bottom navigation: keep every tab label inside its own column. */
+@media (max-width: 759px) {
+  .nav { grid-auto-columns: minmax(0, 1fr); }
+  .nav button { min-width: 0; padding: 2px 1px; overflow: hidden; }
+  .nav-label {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    text-align: center;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    word-break: normal;
+    font-size: clamp(7px, 1.65vw, 9px);
+    line-height: 1.05;
+    letter-spacing: 0;
+  }
+  .nav-icon { line-height: 1.1; }
+}
+
 @media (max-width: 380px) {
   main { padding-left: 9px; padding-right: 9px; }
   .panel, .card { padding-left: 10px; padding-right: 10px; }
