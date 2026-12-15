@@ -19,6 +19,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => { initTelegram(); }, []);
+  useEffect(() => { document.documentElement.lang = lang === 'uk' ? 'uk-UA' : lang === 'ru' ? 'ru-RU' : 'en'; }, [lang]);
 
   useEffect(() => {
     let alive = true;
