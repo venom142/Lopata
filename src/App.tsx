@@ -22,7 +22,7 @@ const NAV: { id: Tab; icon: string; label: Key }[] = [
 export function App() {
   const { t } = useT();
   const { auth, retry } = useSession();
-  const [tab, setTab] = useState<Tab>('game');
+  const [tab, setTab] = useState<Tab>(() => new URLSearchParams(window.location.search).get('tab') === 'admin' ? 'admin' : 'game');
   const [isAdmin, setIsAdmin] = useState(false);
   useEffect(() => { if (auth.status === 'ready') api('/api/admin').then(() => setIsAdmin(true)).catch(() => setIsAdmin(false)); }, [auth.status]);
 
