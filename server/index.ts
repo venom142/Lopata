@@ -221,25 +221,79 @@ async function api(req: http.IncomingMessage, res: http.ServerResponse, url: URL
   }
 
   if (route === 'GET /api/daily-bonus') {
-    const r = await pool.query("SELECT last_claimed_at FROM daily_bonus_claims WHERE user_id=$1", [uid]);
+    const r = await pool.query("SELECT last_claimed_at,streak_days FROM daily_bonus_claims WHERE user_id=$1", [uid]);
     const last = r.rows[0]?.last_claimed_at ? new Date(r.rows[0].last_claimed_at) : null;
     const next = last ? new Date(last.getTime() + 24 * 60 * 60 * 1000) : null;
-    return send(res, 200, { reward:100, canClaim:!next || next.getTime() <= Date.now(), lastClaimedAt:last?.toISOString() || null, nextClaimAt:next?.toISOString() || null });
+    const gap = last ? Date.now() - last.getTime() : Number.POSITIVE_INFINITY;
+    const streak = gap <= 48*60*60*1000 ? Number(r.rows[0]?.streak_days||0) : 0;
+    const nextStreak = Math.min(7, streak + 1);
+    const reward = 100 + (nextStreak-1)*50;
+    return send(res, 200, { reward, streakDays:streak, nextStreak, canClaim:!next || next.getTime() <= Date.now(), lastClaimedAt:last?.toISOString() || null, nextClaimAt:next?.toISOString() || null });
   }
 
   if (route === 'POST /api/daily-bonus/claim') {
     const result = await tx(async (db) => {
-      const locked = await db.query("SELECT user_id FROM user_stats WHERE user_id=$1 FOR UPDATE", [uid]);
-      if (!locked.rowCount) throw new svc.ApiError(404, 'user_not_found');
-      const previous = await db.query("SELECT last_claimed_at FROM daily_bonus_claims WHERE user_id=$1", [uid]);
+      await db.query("SELECT user_id FROM user_stats WHERE user_id=$1 FOR UPDATE", [uid]);
+      const previous = await db.query("SELECT last_claimed_at,streak_days FROM daily_bonus_claims WHERE user_id=$1 FOR UPDATE", [uid]);
       const last = previous.rows[0]?.last_claimed_at ? new Date(previous.rows[0].last_claimed_at) : null;
       const now = Date.now();
       if (last && last.getTime() + 24 * 60 * 60 * 1000 > now) throw new svc.ApiError(409, 'daily_bonus_cooldown');
-      await db.query("INSERT INTO daily_bonus_claims(user_id,last_claimed_at) VALUES($1,now()) ON CONFLICT(user_id) DO UPDATE SET last_claimed_at=now()", [uid]);
-      const wallet = await db.query("UPDATE user_stats SET coins=coins+100,updated_at=now() WHERE user_id=$1 RETURNING coins", [uid]);
-      return { reward:100, coins:Number(wallet.rows[0].coins), nextClaimAt:new Date(now + 24 * 60 * 60 * 1000).toISOString() };
+      const continued = !!last && now-last.getTime() <= 48*60*60*1000;
+      const streak = continued ? Math.min(7,Number(previous.rows[0].streak_days||0)+1) : 1;
+      const reward = 100 + (streak-1)*50;
+      await db.query("INSERT INTO daily_bonus_claims(user_id,last_claimed_at,streak_days) VALUES($1,now(),$2) ON CONFLICT(user_id) DO UPDATE SET last_claimed_at=now(),streak_days=$2", [uid,streak]);
+      const wallet = await db.query("UPDATE user_stats SET coins=coins+$2,updated_at=now() WHERE user_id=$1 RETURNING coins", [uid,reward]);
+      return { reward, streakDays:streak, coins:Number(wallet.rows[0].coins), nextClaimAt:new Date(now + 24*60*60*1000).toISOString() };
     });
     return send(res, 200, result);
+  }
+
+  if (route === 'GET /api/daily-quests') {
+    const today = await pool.query("SELECT COUNT(*) FILTER(WHERE hit)::int hits,COUNT(*)::int strikes FROM strikes s JOIN rounds r ON r.id=s.round_id WHERE r.user_id=$1 AND s.created_at>=date_trunc('day',now())", [uid]);
+    const claims = await pool.query("SELECT quest_code FROM daily_quest_claims WHERE user_id=$1 AND quest_date=CURRENT_DATE", [uid]);
+    const claimed = new Set(claims.rows.map((x:any)=>x.quest_code));
+    const hits=Number(today.rows[0]?.hits||0), strikes=Number(today.rows[0]?.strikes||0);
+    const quests=[{code:'hits20',title:'Сделать 20 попаданий',progress:hits,goal:20,reward:150},{code:'hits50',title:'Сделать 50 попаданий',progress:hits,goal:50,reward:300},{code:'strikes50',title:'Совершить 50 бросков',progress:strikes,goal:50,reward:200}];
+    return send(res,200,{quests:quests.map(q=>({...q,claimed:claimed.has(q.code),completed:q.progress>=q.goal}))});
+  }
+
+  if (route === 'POST /api/daily-quests/claim') {
+    const code=String(body.code||'');
+    const defs:any={hits20:{title:'20 попаданий',goal:20,reward:150,metric:'hits'},hits50:{title:'50 попаданий',goal:50,reward:300,metric:'hits'},strikes50:{title:'50 бросков',goal:50,reward:200,metric:'strikes'}};
+    const q=defs[code]; if(!q) throw new svc.ApiError(400,'bad_quest');
+    const result=await tx(async db=>{
+      const stats=await db.query("SELECT COUNT(*) FILTER(WHERE s.hit)::int hits,COUNT(*)::int strikes FROM strikes s JOIN rounds r ON r.id=s.round_id WHERE r.user_id=$1 AND s.created_at>=date_trunc('day',now())",[uid]);
+      if(Number(stats.rows[0][q.metric])<q.goal) throw new svc.ApiError(409,'quest_incomplete');
+      const claim=await db.query("INSERT INTO daily_quest_claims(user_id,quest_date,quest_code,reward_coins) VALUES($1,CURRENT_DATE,$2,$3) ON CONFLICT DO NOTHING RETURNING reward_coins",[uid,code,q.reward]);
+      if(!claim.rowCount) throw new svc.ApiError(409,'quest_claimed');
+      const wallet=await db.query("UPDATE user_stats SET coins=coins+$2,updated_at=now() WHERE user_id=$1 RETURNING coins",[uid,q.reward]);
+      return {reward:q.reward,coins:Number(wallet.rows[0].coins)};
+    });
+    return send(res,200,result);
+  }
+
+  if (route === 'GET /api/referral') {
+    const r=await pool.query("SELECT referral_code FROM users WHERE id=$1",[uid]);
+    const count=await pool.query("SELECT COUNT(*)::int n FROM referrals WHERE inviter_id=$1 AND reward_paid=true",[uid]);
+    return send(res,200,{code:r.rows[0].referral_code,invited:Number(count.rows[0].n),reward:250});
+  }
+
+  if (route === 'POST /api/referral/apply') {
+    const code=String(body.code||'').trim().toUpperCase();
+    if(!/^[A-Z0-9]{6,12}$/.test(code)) throw new svc.ApiError(400,'bad_referral_code');
+    const result=await tx(async db=>{
+      const inviter=await db.query("SELECT id FROM users WHERE referral_code=$1",[code]);
+      if(!inviter.rowCount) throw new svc.ApiError(404,'referral_not_found');
+      const inviterId=Number(inviter.rows[0].id);
+      if(inviterId===uid) throw new svc.ApiError(400,'referral_self');
+      const inserted=await db.query("INSERT INTO referrals(inviter_id,invited_id) VALUES($1,$2) ON CONFLICT(invited_id) DO NOTHING RETURNING id",[inviterId,uid]);
+      if(!inserted.rowCount) throw new svc.ApiError(409,'referral_used');
+      const invited=await db.query("UPDATE user_stats SET coins=coins+100,updated_at=now() WHERE user_id=$1 RETURNING coins",[uid]);
+      await db.query("UPDATE user_stats SET coins=coins+250,updated_at=now() WHERE user_id=$1",[inviterId]);
+      await db.query("UPDATE referrals SET reward_paid=true WHERE id=$1",[inserted.rows[0].id]);
+      return {ok:true,coins:Number(invited.rows[0].coins)};
+    });
+    return send(res,200,result);
   }
 
   if (route === 'POST /api/promo/redeem') {
