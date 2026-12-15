@@ -25,6 +25,7 @@ export function GamePage({ active }: { active: boolean }) {
   const [phase, setPhase] = useState<Phase>('loading');
   const [paused, setPaused] = useState(false);
   const [diff, setDiff] = useState<Difficulty>(loadDiff);
+  const [diffOpen, setDiffOpen] = useState(false);
   const [sound, setSoundState] = useState(isSoundOn());
   const persistent = auth.status === 'ok';
   const shovelSkin = auth.status === 'ok' ? auth.profile.equippedCosmetics.shovel : 'shovel_basic';
@@ -163,11 +164,18 @@ export function GamePage({ active }: { active: boolean }) {
 
         <label className="diff">
           <span>{t('difficulty')}</span>
-          <div className="select-wrap">
-            <select value={diff} onChange={(e) => changeDiff(e.target.value as Difficulty)} data-testid="difficulty">
-              {DIFFICULTIES.map((d) => <option key={d} value={d}>{t(d)}</option>)}
-            </select>
-            <Chevron />
+          <div className="difficulty-picker">
+            <button type="button" className="difficulty-trigger" aria-haspopup="listbox" aria-expanded={diffOpen}
+              data-testid="difficulty" onClick={() => setDiffOpen((open) => !open)}>
+              <span>{t(diff)}</span><Chevron />
+            </button>
+            {diffOpen && <div className="difficulty-menu" role="listbox" aria-label={t('difficulty')}>
+              {DIFFICULTIES.map((d) => <button type="button" role="option" aria-selected={diff === d}
+                className={'difficulty-option' + (diff === d ? ' selected' : '')} key={d}
+                onClick={() => { changeDiff(d); setDiffOpen(false); }}>
+                <span>{t(d)}</span><span className="difficulty-check">{diff === d ? '✓' : ''}</span>
+              </button>)}
+            </div>}
           </div>
         </label>
       </div>
