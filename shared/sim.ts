@@ -32,11 +32,11 @@ export interface DiffParams {
 
 export const PARAMS: Record<Difficulty, DiffParams> = {
   easy: {
-    // Beginner-friendly: slow movement, rare short dashes, frequent pauses and a generous hit zone.
-    crawlSpeed: 0.055, dashSpeed: 0.2,
-    crawlDur: [1200, 2400], dashDur: [150, 240], pauseDur: [900, 1800],
-    dashChance: 0.04, pauseChance: 0.48, turnChance: 0.12,
-    hitHalfWidth: 0.18, fallMs: 650, recoverMs: 760,
+    // Balanced easy mode: forgiving hit zone, but the target keeps moving at a noticeable pace.
+    crawlSpeed: 0.08, dashSpeed: 0.32,
+    crawlDur: [850, 1800], dashDur: [180, 270], pauseDur: [650, 1250],
+    dashChance: 0.07, pauseChance: 0.34, turnChance: 0.17,
+    hitHalfWidth: 0.13, fallMs: 580, recoverMs: 690,
   },
   normal: {
     crawlSpeed: 0.14, dashSpeed: 0.6,
