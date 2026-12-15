@@ -8,6 +8,7 @@ import { useToast } from '../ui/Toasts';
 import { ACHIEVEMENTS, achievementReward } from '../../shared/sim';
 import { Chevron, Hammer, Left, PauseIcon, PlayIcon, Restart, Right, SpeakerOff, SpeakerOn } from '../ui/Icons';
 import { tg } from '../telegram';
+import { api } from '../api';
 
 const loadDiff = (): Difficulty => {
   try { const v = localStorage.getItem('sc_diff'); if (DIFFICULTIES.includes(v as Difficulty)) return v as Difficulty; } catch { /* ignore */ }
@@ -65,6 +66,14 @@ export function GamePage({ active }: { active: boolean }) {
   }, [ready, persistent]);
 
   useEffect(() => { engine.current?.setCosmetics(shovelSkin, characterSkin, backgroundSkin); }, [shovelSkin, characterSkin, backgroundSkin]);
+
+  useEffect(() => {
+    if (!ready || !active) return;
+    let alive=true;
+    const check=()=>api<{active:boolean}>('/api/event').then(r=>{if(alive)engine.current?.setEventMode(r.active)}).catch(()=>{});
+    void check(); const timer=window.setInterval(check,10000);
+    return ()=>{alive=false;window.clearInterval(timer)};
+  }, [ready, active]);
 
   // leaving the game tab pauses the round (the clock must not run while nobody plays)
   useEffect(() => { if (!active) engine.current?.pause(); }, [active]);
