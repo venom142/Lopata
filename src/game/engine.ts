@@ -3,7 +3,7 @@ import {
   type Difficulty, type Mode,
 } from '../../shared/sim';
 import { ApiError, type StrikeResp } from '../api';
-import { sfx } from './audio';
+import { sfx, playEventHit } from './audio';
 import { haptic } from '../telegram';
 import { startRound, type RoundBackend } from './round';
 import {
@@ -46,6 +46,8 @@ export class GameEngine {
   private shovelSkin = 'shovel_basic';
   private characterSkin = 'char_basic';
   private backgroundSkin = 'bg_basic';
+  private eventMode = false;
+  private eventImage: HTMLImageElement | null = null;
 
   phase: Phase = 'loading';
   paused = false;
@@ -107,6 +109,17 @@ export class GameEngine {
   }
 
   setPersistent(p: boolean) { this.persistent = p; }
+
+  setEventMode(active: boolean) {
+    if (this.eventMode === active) return;
+    this.eventMode = active;
+    if (active) {
+      const img = new Image();
+      img.onload = () => { if (this.destroyed || !this.eventMode) return; this.eventImage = img; this.dirty = true; };
+      img.src = '/IMG_20261215_180642_215.jpg';
+    } else { this.eventImage = null; }
+    this.dirty = true;
+  }
 
   /** Finish the running round (if any) and start a fresh one — used for first start, restart and difficulty change. */
   async newRound(difficulty: Difficulty): Promise<void> {
@@ -202,7 +215,7 @@ export class GameEngine {
     const gx = this.strikeX * W;
     this.shake = p.hit ? 5 : 3;
     if (p.hit) {
-      sfx.hit(); haptic('hit');
+      if (this.eventMode) playEventHit(); else sfx.hit(); haptic('hit');
       this.flash = { color: 'rgba(255,196,40,0.55)', until: p.impactT + 320 };
       this.stunUntil = p.impactT + 600;
       this.text(gx, 120, 'ВЛУЧИВ!', '#ffd23f', 21);
