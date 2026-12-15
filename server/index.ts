@@ -123,6 +123,15 @@ async function api(req: http.IncomingMessage, res: http.ServerResponse, url: URL
     return send(res,201,{code:r.rows[0]});
   }
 
+  if (req.method === 'DELETE' && url.pathname === '/api/admin/promo-codes') {
+    await requireAdmin(uid);
+    const id = Number(url.searchParams.get('id'));
+    if (!Number.isSafeInteger(id) || id <= 0) throw new svc.ApiError(400, 'bad_promo_code_id');
+    const r = await pool.query('DELETE FROM promo_codes WHERE id=$1 RETURNING id,code', [id]);
+    if (!r.rowCount) throw new svc.ApiError(404, 'promo_code_not_found');
+    return send(res, 200, { ok:true, deleted:r.rows[0] });
+  }
+
   if (route === 'POST /api/admin/promo-codes/toggle') {
     await requireAdmin(uid);
     const id = Number(body.id);
