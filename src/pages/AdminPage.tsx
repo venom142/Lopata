@@ -36,7 +36,13 @@ export function AdminPage(){
  const [data,setData]=useState<Data|null>(null),[query,setQuery]=useState(''),[amount,setAmount]=useState('100');
  const [busy,setBusy]=useState<number|null>(null),[message,setMessage]=useState(''),[loading,setLoading]=useState(false),[eventMinutes,setEventMinutes]=useState('30'),[eventBusy,setEventBusy]=useState(false);
  const load=useCallback(async(q=query)=>{setLoading(true);try{const result=await api<Data>('/api/admin'+(q.trim()?'?q='+encodeURIComponent(q.trim()):''));setData(result);setMessage('')}catch{setMessage('Не удалось загрузить данные админки. Попробуй обновить.')}finally{setLoading(false)}},[query]);
- useEffect(()=>{void load('')},[]);
+ useEffect(()=>{
+  void load('');
+  const timer=window.setInterval(()=>{if(document.visibilityState==='visible')void load()},5000);
+  const onFocus=()=>{if(document.visibilityState==='visible')void load()};
+  document.addEventListener('visibilitychange',onFocus);
+  return()=>{window.clearInterval(timer);document.removeEventListener('visibilitychange',onFocus)};
+ },[load]);
  const change=async(p:Player,sign:1|-1)=>{const n=Number(amount);if(!Number.isSafeInteger(n)||n<1||n>1000000){setMessage('Введи число от 1 до 1 000 000');return}
   setBusy(p.id);setMessage('');try{await api('/api/admin/coins',{userId:p.id,delta:n*sign});setMessage((sign>0?'Начислено ':'Снято ')+fmt(n)+' монет · '+(p.first_name||'Игрок'));await load()}catch{setMessage('Операция не выполнена. Проверь баланс игрока.')}finally{setBusy(null)}};
  const startEvent=async()=>{const n=Number(eventMinutes);if(!Number.isSafeInteger(n)||n<1||n>525600){setMessage('Укажи длительность от 1 до 525600 минут.');return}setEventBusy(true);try{await api('/api/admin/event/start',{minutes:n});setMessage('КАБЕЛЬДЖОН АБЮЗ запущен.');await load()}catch{setMessage('Не удалось запустить событие.')}finally{setEventBusy(false)}};
