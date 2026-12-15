@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api';
+import { AdminPromoCodes } from './AdminPromoCodes';
 
 type Player = {
   id:number; telegram_id:string; public_id:string; first_name:string; last_name:string|null; username:string|null;
@@ -59,6 +60,7 @@ export function AdminPage(){
    <div className="row-between" style={{gap:8}}><button className="btn" disabled={eventBusy} onClick={()=>void startEvent()}>▶ Запустить событие</button><button className="btn ghost" disabled={eventBusy||!data?.event} onClick={()=>void endEvent()}>■ Завершить</button></div>
    <p className="muted" style={{fontSize:12}}>Событие завершится автоматически по таймеру. Купленные предметы останутся у игроков навсегда.</p>
   </div>
+  <AdminPromoCodes />
   <h2>📊 Общая статистика</h2>
   <div className="stat-grid">
    <div className="stat"><div className="stat-v">{fmt(stats?.players)}</div><div className="stat-k">Всего игроков</div></div>
