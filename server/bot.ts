@@ -64,7 +64,7 @@ function handleUpdate(u: any, url: string) {
   const lang = m.from?.language_code === 'ru' || m.from?.language_code === 'be' ? 'ru' : 'uk';
   const isAdmin = config.adminTelegramIds.includes(String(m.from?.id ?? ''));
   const keyboard: any[][] = [[{ text: TEXT[lang].play, web_app: { url } }]];
-  if (isAdmin) keyboard.push([{ text: '🛡️ АДМИН-ПАНЕЛЬ', web_app: { url } }]);
+  if (isAdmin) keyboard.push([{ text: '🛡️ АДМИН-ПАНЕЛЬ', web_app: { url: `${url}?tab=admin` } }]);
   tg('sendMessage', {
     chat_id: m.chat.id, text: TEXT[lang].hello,
     reply_markup: { inline_keyboard: keyboard },
