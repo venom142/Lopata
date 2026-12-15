@@ -60,11 +60,14 @@ const TEXT: Record<string, { hello: string; play: string }> = {
 
 function handleUpdate(u: any, url: string) {
   const m = u.message;
-  if (!m?.text || !/^\/start(@\w+)?(\s|$)/.test(m.text)) return;
+  if (!m?.text || !/^\\/start(@\\w+)?(\\s|$)/.test(m.text)) return;
   const lang = m.from?.language_code === 'ru' || m.from?.language_code === 'be' ? 'ru' : 'uk';
+  const isAdmin = config.adminTelegramIds.includes(String(m.from?.id ?? ''));
+  const keyboard: any[][] = [[{ text: TEXT[lang].play, web_app: { url } }]];
+  if (isAdmin) keyboard.push([{ text: '🛡️ АДМИН-ПАНЕЛЬ', web_app: { url } }]);
   tg('sendMessage', {
     chat_id: m.chat.id, text: TEXT[lang].hello,
-    reply_markup: { inline_keyboard: [[{ text: TEXT[lang].play, web_app: { url } }]] },
+    reply_markup: { inline_keyboard: keyboard },
   }).catch((e) => console.error('[bot] sendMessage', e.message));
 }
 
