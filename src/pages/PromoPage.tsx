@@ -6,7 +6,7 @@ type Submission={id:number;platform:string;url:string;claimed_views:number;verif
 const platformName=(p:string)=>({tiktok:'TikTok',youtube:'YouTube',telegram:'Telegram',instagram:'Instagram',facebook:'Facebook',x:'X'}[p]||p);
 export function PromoPage(){
  const {auth}=useSession();const {t}=useT();
- const [platform,setPlatform]=useState('tiktok'),[url,setUrl]=useState(''),[views,setViews]=useState('1000');
+ const [platform,setPlatform]=useState('tiktok'),[platformOpen,setPlatformOpen]=useState(false),[url,setUrl]=useState(''),[views,setViews]=useState('1000');
  const [items,setItems]=useState<Submission[]>([]),[busy,setBusy]=useState(false),[message,setMessage]=useState('');
  const load=useCallback(async()=>{try{const r=await api<{submissions:Submission[]}>('/api/promo/me');setItems(r.submissions)}catch{}},[]);
  useEffect(()=>{
@@ -35,7 +35,17 @@ export function PromoPage(){
  return <section className="page"><h1>📢 {t('promoTitle')}</h1>
   <div className="wallet-card">🪙 <b>100 монет за каждые 1000 подтверждённых просмотров</b></div>
   <div className="card"><h2 style={{marginTop:0}}>Как получить монеты</h2><p>Опубликуй публичное видео или пост о Лопата Challenge. После ручной проверки администратор подтвердит просмотры и начислит награду.</p><p className="muted" style={{fontSize:12}}>Принимаются только реальные просмотры. Накрутка, закрытые публикации, повторные ссылки и фальшивая статистика не оплачиваются. Минимум для отправки заявки — 1000 просмотров.</p>
-   <label className="muted">{t('promoPlatform')}</label><select className="admin-search" value={platform} onChange={e=>setPlatform(e.target.value)}><option value="tiktok">TikTok</option><option value="youtube">YouTube</option><option value="telegram">Telegram</option><option value="instagram">Instagram</option><option value="facebook">Facebook</option><option value="x">X</option></select>
+   <label className="muted">{t('promoPlatform')}</label>
+   <div className="platform-picker">
+    <button type="button" className="platform-trigger" aria-haspopup="listbox" aria-expanded={platformOpen} onClick={()=>setPlatformOpen(v=>!v)}>
+     <span>{platformName(platform)}</span><span className="platform-chevron">⌄</span>
+    </button>
+    {platformOpen&&<div className="platform-menu" role="listbox" aria-label={t('promoPlatform')}>
+     {(['tiktok','youtube','telegram','instagram','facebook','x'] as const).map(p=><button type="button" role="option" aria-selected={platform===p} className={'platform-option'+(platform===p?' selected':'')} key={p} onClick={()=>{setPlatform(p);setPlatformOpen(false);}}>
+      <span>{platformName(p)}</span><span className="platform-check">{platform===p?'✓':''}</span>
+     </button>)}
+    </div>}
+   </div>
    <label className="muted">{t('promoUrl')}</label><input className="admin-search" value={url} onChange={e=>setUrl(e.target.value)} placeholder="https://..."/>
    <label className="muted">{t('promoViews')}</label><input className="admin-search" inputMode="numeric" value={views} min="1000" type="number" inputMode="numeric" onChange={e=>setViews(e.target.value.replace(/[^0-9]/g,''))}/>
    <button className="btn wide" disabled={busy||!url.trim()||Number(views)<1000} onClick={()=>void submit()}>{busy?'Отправляем…':'Отправить на проверку'}</button>
