@@ -90,7 +90,9 @@ async function cosmeticCoinMultiplier(c: PoolClient, userId: number): Promise<nu
   const backgroundId = r.rows.find((x) => x.category === 'background')?.item_id ?? 'bg_basic';
   const shovel = COSMETICS.find((x) => x.id === shovelId);
   const background = COSMETICS.find((x) => x.id === backgroundId);
-  return 1 + ((shovel?.bonusPercent ?? 0) + (background?.bonusPercent ?? 0)) / 100;
+  const characterId = (await c.query("SELECT item_id FROM equipped_cosmetics WHERE user_id=$1 AND category='character'", [userId])).rows[0]?.item_id ?? 'char_basic';
+  const character = COSMETICS.find((x) => x.id === characterId);
+  return 1 + ((shovel?.bonusPercent ?? 0) + (background?.bonusPercent ?? 0) + (character?.bonusPercent ?? 0)) / 100;
 }
 
 /** Apply the equipped shovel bonus without losing fractional coins on small rewards. */
@@ -348,6 +350,10 @@ export async function buyCosmetic(userId: number, itemId: string) {
   if (!item) throw new ApiError(404, 'cosmetic_not_found');
   return tx(async (c) => {
     await c.query('SELECT user_id FROM user_stats WHERE user_id = $1 FOR UPDATE', [userId]);
+    if (item.id.startsWith('event_')) {
+      const active = await c.query("SELECT 1 FROM admin_events WHERE id=1 AND event_key='kabeljon_abuse' AND ends_at>now()");
+      if (!active.rowCount) throw new ApiError(409, 'event_not_active');
+    }
     const existing = await c.query('SELECT 1 FROM user_cosmetics WHERE user_id = $1 AND item_id = $2', [userId, item.id]);
     if (item.price === 0 || existing.rowCount) throw new ApiError(409, 'already_owned');
     const wallet = (await c.query('SELECT coins FROM user_stats WHERE user_id = $1', [userId])).rows[0];
