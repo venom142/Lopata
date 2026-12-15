@@ -24,7 +24,7 @@ export function App() {
   const { auth, retry } = useSession();
   const [tab, setTab] = useState<Tab>(() => new URLSearchParams(window.location.search).get('tab') === 'admin' ? 'admin' : 'game');
   const [isAdmin, setIsAdmin] = useState(false);
-  useEffect(() => { if (auth.status === 'ready') api('/api/admin').then(() => setIsAdmin(true)).catch(() => setIsAdmin(false)); }, [auth.status]);
+  useEffect(() => { if (auth.status === 'ok') api('/api/admin').then(() => setIsAdmin(true)).catch(() => setIsAdmin(false)); else setIsAdmin(false); }, [auth.status]);
 
   // Telegram's native Back button: returns to the game screen, or to the chat from the game screen.
   useEffect(() => setBackButton(true, () => (tab === 'game' ? closeApp() : setTab('game'))), [tab]);
