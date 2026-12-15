@@ -50,7 +50,14 @@ export function LeaderboardPage() {
     setErr(false);
     api<Leaderboard>('/api/leaderboard?sort=' + sort).then(setData).catch(() => setErr(true));
   }, [sort]);
-  useEffect(() => { setData(null); load(); }, [load, auth.status]);
+  useEffect(() => {
+    setData(null);
+    load();
+    const timer = window.setInterval(load, 5000);
+    const refreshOnFocus = () => { if (document.visibilityState === 'visible') load(); };
+    document.addEventListener('visibilitychange', refreshOnFocus);
+    return () => { window.clearInterval(timer); document.removeEventListener('visibilitychange', refreshOnFocus); };
+  }, [load, auth.status]);
 
   const tabs: [Sort, string][] = [['hits', t('sortHits')], ['streak', t('sortStreak')], ['accuracy', t('sortAccuracy')]];
   const me = data?.me;
