@@ -3,6 +3,7 @@ import { createContext, useContext } from 'react';
 export type Lang = 'uk' | 'ru' | 'en';
 
 const uk = {
+  promoCodeActivate: 'Активувати промокод', promoCodeHint: 'Введіть код і отримайте монети на баланс.', promoCodePlaceholder: 'Наприклад, LOPATA500', promoCodeChecking: 'Перевіряємо…', promoCodeButton: 'Активувати', promoCodeSuccess: 'Промокод активовано! +{reward} монет · Баланс: {coins}', promoCodeInvalid: 'Промокод не знайдено або він більше не діє.', promoCodeUsed: 'Ви вже активували цей промокод.', promoCodeExhausted: 'Усі активації цього промокоду використано.', promoCodeFailed: 'Не вдалося активувати код. Спробуйте ще раз.',
   canvasHit: 'ВЛУЧИВ!', canvasMiss: 'ПОВЗ!', canvasDash: 'РИВОК!',
   event_knife: 'Ніж події', event_character: 'Персонаж події', event_background: 'Фон події', event_item_d: 'Особливий предмет події.',
   eventShop: 'МАГАЗИН ПОДІЇ', myItems: 'МОЇ ПРЕДМЕТИ', eventModeShop: 'СПЕЦМАГАЗИН', eventModeOwned: 'МОЇ ПРЕДМЕТИ', selected: 'Обрано', wear: 'Одягнути', buy: 'Купити',
@@ -136,6 +137,7 @@ const uk = {
 
 };
 const ru: typeof uk = {
+  promoCodeActivate: 'Активировать промокод', promoCodeHint: 'Введи код и получи монеты на баланс.', promoCodePlaceholder: 'Например, LOPATA500', promoCodeChecking: 'Проверяем…', promoCodeButton: 'Активировать', promoCodeSuccess: 'Промокод активирован! +{reward} монет · Баланс: {coins}', promoCodeInvalid: 'Промокод не найден или больше не действует.', promoCodeUsed: 'Ты уже активировал этот промокод.', promoCodeExhausted: 'Все активации этого промокода использованы.', promoCodeFailed: 'Не удалось активировать код. Попробуй ещё раз.',
   canvasHit: 'ПОПАЛ!', canvasMiss: 'МИМО!', canvasDash: 'РЫВОК!',
   event_knife: 'Нож события', event_character: 'Персонаж события', event_background: 'Фон события', event_item_d: 'Особый предмет события.',
   eventShop: 'МАГАЗИН СОБЫТИЯ', myItems: 'МОИ ПРЕДМЕТЫ', eventModeShop: 'СПЕЦМАГАЗИН', eventModeOwned: 'МОИ ПРЕДМЕТЫ', selected: 'Выбрано', wear: 'Надеть', buy: 'Купить',
@@ -271,6 +273,7 @@ const ru: typeof uk = {
 
 const en: typeof uk = {
   ...ru,
+  promoCodeActivate: 'Redeem promo code', promoCodeHint: 'Enter a code to add coins to your balance.', promoCodePlaceholder: 'For example, LOPATA500', promoCodeChecking: 'Checking…', promoCodeButton: 'Redeem', promoCodeSuccess: 'Promo code activated! +{reward} coins · Balance: {coins}', promoCodeInvalid: 'Promo code not found or expired.', promoCodeUsed: 'You have already redeemed this promo code.', promoCodeExhausted: 'All redemptions for this promo code have been used.', promoCodeFailed: 'Could not redeem the code. Please try again.',
   canvasHit: 'HIT!', canvasMiss: 'MISS!', canvasDash: 'DASH!',
   hits: 'Hits', streak: 'Streak', misses: 'Misses', sound: 'Sound', restart: 'Restart', strike: 'Throw shovel',
   difficulty: 'Difficulty', easy: 'Easy', normal: 'Normal', hard: 'Hard', expert: 'Expert',
