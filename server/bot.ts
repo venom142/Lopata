@@ -60,7 +60,7 @@ const TEXT: Record<string, { hello: string; play: string }> = {
 
 function handleUpdate(u: any, url: string) {
   const m = u.message;
-  if (!m?.text || !/^\\/start(@\\w+)?(\\s|$)/.test(m.text)) return;
+  if (!m?.text || !/^\/start(@\w+)?(\s|$)/.test(m.text)) return;
   const lang = m.from?.language_code === 'ru' || m.from?.language_code === 'be' ? 'ru' : 'uk';
   const isAdmin = config.adminTelegramIds.includes(String(m.from?.id ?? ''));
   const keyboard: any[][] = [[{ text: TEXT[lang].play, web_app: { url } }]];
