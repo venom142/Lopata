@@ -55,5 +55,8 @@ export function BonusPage() {
     <button className="card row-between" style={{width:'100%',textAlign:'left',border:0,color:'inherit'}} onClick={() => setSection('ads')}><span><b>📢 Реклама</b><br/><span className="muted">Получай монеты за продвижение игры</span></span><b>›</b></button>
     <button className="card row-between" style={{width:'100%',textAlign:'left',border:0,color:'inherit'}} onClick={() => setSection('codes')}><span><b>🎟️ Промокоды</b><br/><span className="muted">Вводи промокоды и получай монеты</span></span><b>›</b></button>
     <button className="card row-between" style={{width:'100%',textAlign:'left',border:0,color:'inherit'}} onClick={() => {setSection('daily');void loadDaily();}}><span><b>🎁 Ежедневные бонусы</b><br/><span className="muted">Забирай награду раз в 24 часа</span></span><b>›</b></button>
+    <a className="card row-between" href="https://t.me/Lopata_Challenge_top" target="_blank" rel="noopener noreferrer" style={{width:'100%',textAlign:'left',color:'inherit',textDecoration:'none',boxSizing:'border-box'}}>
+      <span><b>📢 Telegram-канал</b><br/><span className="muted">Новости, обновления и события Лопата Challenge</span></span><b>↗</b>
+    </a>
   </section>;
 }
