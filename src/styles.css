@@ -4,15 +4,15 @@
   --nav-h: 64px;
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-html, body { margin: 0; background: var(--bg); color: var(--text); overscroll-behavior: none; }
-body { font: 15px/1.35 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--text); overscroll-behavior: none; }
+body { min-height: 100vh; min-height: 100svh; font: 15px/1.35 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; -webkit-font-smoothing: antialiased; overflow-x: hidden; overscroll-behavior-y: none; }
 button, select { font: inherit; color: inherit; }
 button { cursor: pointer; border: 0; background: none; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 button:disabled { cursor: default; }
 h1 { font-size: 20px; margin: 4px 2px 12px; display: flex; align-items: baseline; gap: 8px; }
 h2 { margin: 10px 0 2px; font-size: 20px; }
 
-.app { min-height: 100dvh; max-width: 520px; margin: 0 auto; }
+.app { min-height: 100vh; min-height: 100svh; min-height: 100dvh; max-width: 520px; margin: 0 auto; }
 main { padding: calc(10px + env(safe-area-inset-top, 0px)) 12px calc(var(--nav-h) + 22px + env(safe-area-inset-bottom, 0px)); }
 .tab { display: none; }
 .tab.show { display: block; }
@@ -28,7 +28,7 @@ main { padding: calc(10px + env(safe-area-inset-top, 0px)) 12px calc(var(--nav-h
 .pill:active { transform: scale(.96); }
 
 .scene { position: relative; border-radius: 14px; overflow: hidden; aspect-ratio: 360 / 240; background: #3f95ee; isolation: isolate; }
-.scene canvas { width: 100%; height: 100%; display: block; touch-action: none; user-select: none; -webkit-user-select: none; }
+.scene canvas { width: 100%; height: 100%; display: block; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .pause-btn { position: absolute; top: 10px; right: 10px; width: 36px; height: 36px; border-radius: 50%; background: rgba(28,30,38,.82); color: #fff; display: grid; place-items: center; z-index: 2; }
 .pause-btn:disabled { opacity: .4; }
 .overlay { position: absolute; inset: 0; z-index: 3; display: flex; flex-direction: column; gap: 10px; align-items: center; justify-content: center; background: rgba(18,26,44,.35); color: #fff; font-weight: 600; text-shadow: 0 1px 4px rgba(0,0,0,.4); }
@@ -205,3 +205,36 @@ main { padding: calc(10px + env(safe-area-inset-top, 0px)) 12px calc(var(--nav-h
 .ach-medal .ach-badge-13{background-position:33.333% 100%}
 .ach-medal .ach-badge-14{background-position:66.666% 100%}
 .ach-medal .ach-badge-15{background-position:100% 100%}
+
+
+/* iPhone / iOS Telegram WebView refinements */
+@supports (-webkit-touch-callout: none) {
+  html { -webkit-text-size-adjust: 100%; }
+  body { -webkit-overflow-scrolling: touch; }
+  button, select { -webkit-appearance: none; }
+  .select-wrap select { font-size: 16px; }
+  .scene, .scene canvas { touch-action: none; }
+}
+@media (max-width: 380px) {
+  main { padding-left: 9px; padding-right: 9px; }
+  .panel, .card { padding-left: 10px; padding-right: 10px; }
+  .hud { gap: 9px; font-size: 13px; }
+  .hud b { font-size: 14px; }
+  .pills { gap: 6px; }
+  .pill { height: 34px; padding: 0 10px; font-size: 12px; }
+  .controls { grid-template-columns: 40px 40px minmax(0, 1fr); gap: 8px; }
+  .round-btn { width: 40px; height: 44px; }
+  .strike-btn { min-width: 0; font-size: 15px; }
+  .nav { padding-left: 3px; padding-right: 3px; }
+  .nav-label { font-size: 9px; letter-spacing: 0; }
+  .nav-icon { font-size: 20px; }
+  .ach-grid, .shop-grid { gap: 8px; }
+  .ach { padding-left: 7px; padding-right: 7px; }
+  .ach-medal { width: 72px; height: 72px; }
+  .ach-medal .ach-badge-icon { width: 52px; height: 52px; }
+}
+@media (max-width: 340px) {
+  .nav-label { font-size: 8px; }
+  .lb-row { gap: 7px; padding-left: 8px; padding-right: 8px; }
+  .lb-score { font-size: 17px; }
+}
