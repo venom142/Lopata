@@ -40,6 +40,7 @@ export function GamePage({ active }: { active: boolean }) {
   useEffect(() => {
     if (!ready || !canvasRef.current) return;
     const eng = new GameEngine(canvasRef.current, {
+      translate: (key) => live.current.t(key),
       onCounters: setCounters,
       onPhase: setPhase,
       onPaused: setPaused,
