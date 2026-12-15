@@ -15,6 +15,7 @@ export type Phase = 'loading' | 'idle' | 'falling' | 'impact' | 'returning';
 export interface Counters { hits: number; misses: number; streak: number }
 
 export interface Hooks {
+  translate(key: 'canvasHit' | 'canvasMiss' | 'canvasDash'): string;
   onCounters(c: Counters): void;
   onPhase(p: Phase): void;
   onPaused(paused: boolean): void;
@@ -225,13 +226,13 @@ export class GameEngine {
       if (this.eventMode) playEventHit(); else sfx.hit(); haptic('hit');
       this.flash = { color: 'rgba(255,196,40,0.55)', until: p.impactT + 320 };
       this.stunUntil = p.impactT + 600;
-      this.text(gx, 120, 'ВЛУЧИВ!', '#ffd23f', 21);
+      this.text(gx, 120, this.hooks.translate('canvasHit'), '#ffd23f', 21);
       const cols = ['#ff5d73', '#ffd23f', '#5be37d', '#ffffff', '#ff9f43', '#4fc3f7'];
       for (let i = 0; i < 26; i++) this.spawn(gx, FEET_Y - 4, (Math.random() - 0.5) * 0.28, -0.05 - Math.random() * 0.2, cols[i % cols.length], 2 + Math.random() * 2, 600 + Math.random() * 300, 0.0006);
     } else {
       sfx.miss(); haptic('miss');
       this.flash = { color: 'rgba(120,120,120,0.35)', until: p.impactT + 260 };
-      this.text(gx, 124, 'МИМО!', '#ff6b81', 19);
+      this.text(gx, 124, this.hooks.translate('canvasMiss'), '#ff6b81', 19);
       this.decals.push({ x: gx / W, age: 0, life: 3200, kind: 'hole' });
       for (let i = 0; i < 14; i++) this.spawn(gx, FEET_Y, (Math.random() - 0.5) * 0.2, -0.04 - Math.random() * 0.14, i % 3 ? '#7a4a28' : '#a8794f', 1.6 + Math.random() * 2.2, 500 + Math.random() * 300, 0.0006);
     }
@@ -301,7 +302,7 @@ export class GameEngine {
     // target + "РИВОК!" cue
     const st = this.path.stateAt(gt);
     if (!this.paused && st.mode === 'dash' && this.lastMode !== 'dash') {
-      this.text(st.x * W - st.dir * 10, 140, 'РИВОК!', '#ffb02e', 14); sfx.dash();
+      this.text(st.x * W - st.dir * 10, 140, this.hooks.translate('canvasDash'), '#ffb02e', 14); sfx.dash();
     }
     this.lastMode = st.mode;
 
