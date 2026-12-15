@@ -3,10 +3,10 @@ import { createContext, useContext } from 'react';
 export type Lang = 'uk' | 'ru';
 
 const uk = {
-  hits: 'Влучань', streak: 'Серія', misses: 'Промахів', sound: 'Звук', restart: 'Рестарт', strike: 'Вдарити',
+  hits: 'Влучання', streak: 'Серія', misses: 'Промахів', sound: 'Звук', restart: 'Заново', strike: 'Кинути лопату',
   difficulty: 'Складність', easy: 'Легко', normal: 'Нормально', hard: 'Складно', expert: 'Експерт',
   pause: 'Пауза', resume: 'Продовжити', paused: 'ПАУЗА', loading: 'Завантаження…', left: 'Ліворуч', right: 'Праворуч',
-  navGame: 'ГРА', navRating: 'РЕЙТИНГ', navProfile: 'ПРОФІЛЬ', navAch: 'ДОСЯГНЕННЯ', navBonuses: 'БОНУСЫ',
+  navGame: 'ГРА', navRating: 'РЕЙТИНГ', navProfile: 'ПРОФІЛЬ', navAch: 'ДОСЯГНЕННЯ', navBonuses: 'БОНУСИ',
   promoTitle: 'Реклама гри', promoRate: '100 монет за 1 000 підтверджених переглядів', promoInfo: 'Опублікуйте посилання на відео або пост про гру. Перегляди перевіряє адміністратор вручну.', promoPlatform: 'Платформа', promoUrl: 'Посилання на публікацію', promoViews: 'Перегляди за статистикою', promoSubmit: 'Надіслати на перевірку', promoPending: 'На перевірці', promoApproved: 'Підтверджено', promoRejected: 'Відхилено', promoHistory: 'Мої заявки', promoNoSubmissions: 'Заявок поки немає.', promoReward: 'Нагорода', promoVerified: 'Підтверджені перегляди', promoRules: 'Приймаються лише публічні публікації з реальною рекламою Лопата Challenge. Накрутка, повторні посилання та фальшива статистика не оплачуються.',
   guestTitle: 'Гостьовий режим', guestText: 'Відкрийте гру в Telegram, щоб зберігати прогрес і потрапити в рейтинг.',
   offline: 'Немає зв’язку з сервером. Повторюємо…', desync: 'Синхронізація з сервером — розпочато новий раунд.',
@@ -65,7 +65,7 @@ const uk = {
   streak_13: 'Число 13', streak_13_d: 'Серія з 13 влучань',
   misses_666: 'Темний бік', misses_666_d: 'Зробити 666 промахів',
   secret_hidden: 'Виконайте приховану умову',
-  category_easy: 'Легкі', category_normal: 'Середні', category_hard: 'Складні', category_epic: 'Эпічні', category_legendary: 'Легендарні', category_secret: 'Секретні',
+  category_easy: 'Легкі', category_normal: 'Середні', category_hard: 'Складні', category_epic: 'Епічні', category_legendary: 'Легендарні', category_secret: 'Секретні',
   tapToPlay: 'Торкніться, щоб увімкнути звук', roundNote: 'Раунд зараховується від 10 ударів',
   error: 'Помилка', reload: 'Оновити',
   navShop: 'КРАМНИЦЯ', coins: 'монет',
@@ -101,11 +101,11 @@ const uk = {
 
 };
 const ru: typeof uk = {
-  hits: 'Попаданий', streak: 'Серия', misses: 'Промахов', sound: 'Звук', restart: 'Рестарт', strike: 'Ударить',
+  hits: 'Попадания', streak: 'Серия', misses: 'Промахов', sound: 'Звук', restart: 'Заново', strike: 'Бросить лопату',
   difficulty: 'Сложность', easy: 'Легко', normal: 'Нормально', hard: 'Сложно', expert: 'Эксперт',
   pause: 'Пауза', resume: 'Продолжить', paused: 'ПАУЗА', loading: 'Загрузка…', left: 'Влево', right: 'Вправо',
   navGame: 'ИГРА', navRating: 'РЕЙТИНГ', navProfile: 'ПРОФИЛЬ', navAch: 'ДОСТИЖЕНИЯ', navBonuses: 'БОНУСЫ',
-  promoTitle: 'Реклама игры', promoRate: '100 монет за 1 000 подтверждённых просмотров', promoInfo: 'Опубликуй ссылку на видео или пост об игре. Просмотры администратор проверяет вручную.', promoPlatform: 'Платформа', promoUrl: 'Ссылка на публикацию', promoViews: 'Просмотры по статистике', promoSubmit: 'Отправить на проверку', promoPending: 'На проверке', promoApproved: 'Подтверждено', promoRejected: 'Отклонено', promoHistory: 'Мои заявки', promoNoSubmissions: 'Заявок пока нет.', promoReward: 'Награда', promoVerified: 'Подтверждённые просмотры', promoRules: 'Принимаются только публичные публикации с настоящей рекламой Лопата Challenge. Накрутка, повторные ссылки и поддельная статистика не оплачиваются.',
+  promoTitle: 'Реклама игры', promoRate: '100 монет за 1 000 подтверждённых просмотров', promoInfo: 'Размести публичную публикацию о Лопата Challenge. После проверки просмотров администратор начислит монеты.', promoPlatform: 'Платформа', promoUrl: 'Ссылка на публикацию', promoViews: 'Просмотры по статистике', promoSubmit: 'Отправить на проверку', promoPending: 'На проверке', promoApproved: 'Подтверждено', promoRejected: 'Отклонено', promoHistory: 'Мои заявки', promoNoSubmissions: 'Заявок пока нет.', promoReward: 'Награда', promoVerified: 'Подтверждённые просмотры', promoRules: 'Принимаются только публичные публикации с настоящей рекламой Лопата Challenge. Накрутка, повторные ссылки и поддельная статистика не оплачиваются.',
   guestTitle: 'Гостевой режим', guestText: 'Откройте игру в Telegram, чтобы сохранять прогресс и попасть в рейтинг.',
   offline: 'Нет связи с сервером. Повторяем…', desync: 'Синхронизация с сервером — начат новый раунд.',
   authFailed: 'Не удалось войти через Telegram', retry: 'Повторить',
@@ -154,8 +154,8 @@ const ru: typeof uk = {
   streak_50: 'Без промаха', streak_50_d: 'Серия из 50 попаданий',
   hits_7500: 'Снайпер арены', hits_7500_d: 'Набрать 7 500 попаданий',
   misses_2000: 'Стойкость', misses_2000_d: 'Совершить 2 000 промахов',
-  hits_50000: 'Мифическая меткость', hits_50000_d: 'Набрать 35 000 попаданий',
-  hits_100000: 'Бессмертная легенда', hits_100000_d: 'Набрать 50 000 попаданий',
+  hits_50000: 'Мифическая меткость', hits_50000_d: 'Набрать 50 000 попаданий',
+  hits_100000: 'Бессмертная легенда', hits_100000_d: 'Набрать 100 000 попаданий',
   streak_75: 'Невозможная серия', streak_75_d: 'Серия из 75 попаданий',
   streak_100: 'Сотня без промаха', streak_100_d: 'Серия из 100 попаданий',
   hits_20000: 'Легенда меткости', hits_20000_d: 'Набрать 20 000 попаданий',
@@ -168,8 +168,8 @@ const ru: typeof uk = {
   error: 'Ошибка', reload: 'Обновить',
   navShop: 'МАГАЗИН', coins: 'монет',
   shopTitle: 'Магазин', shopShovels: 'Лопаты', shopCharacters: 'Персонажи',
-  shopBought: 'Скин куплен', shopEquipped: 'Скин выбран', shopSelected: 'Выбрано', shopEquip: 'Надеть', shopFree: 'Забрать',
-  notEnoughCoins: 'Недостаточно монет', shopEarn: 'Монеты: +2 за попадание и +10 за завершённый раунд (от 10 ударов).',
+  shopBought: 'Предмет куплен', shopEquipped: 'Предмет экипирован', shopSelected: 'Выбрано', shopEquip: 'Экипировать', shopFree: 'Забрать',
+  notEnoughCoins: 'Недостаточно монет', shopEarn: 'Зарабатывай монеты за точные броски и игровые достижения.',
   skin_shovel_basic: 'Классическая', skin_shovel_basic_d: 'Обычная стальная лопата.',
   skin_shovel_gold: 'Золотая', skin_shovel_gold_d: 'Золотистый блеск.',
   skin_shovel_neon: 'Неоновая', skin_shovel_neon_d: 'Яркий бирюзовый стиль.',
