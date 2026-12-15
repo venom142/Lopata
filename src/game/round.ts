@@ -39,7 +39,15 @@ class ServerRound implements RoundBackend {
   private n = 0;
   private chain: Promise<unknown> = Promise.resolve();
   private done = false;
-  constructor(private id: string, readonly seed: number, readonly difficulty: Difficulty) {}
+  private paused = false;
+  private heartbeatTimer: ReturnType<typeof setInterval>;
+  constructor(private id: string, readonly seed: number, readonly difficulty: Difficulty) {
+    this.heartbeatTimer = setInterval(() => {
+      if (!this.done && !this.paused) {
+        void this.enqueue(() => api('/api/round/heartbeat', { roundId: this.id })).catch(() => {});
+      }
+    }, 15_000);
+  }
 
   /** Requests are strictly serialised so pause → resume → strike reach the server in order. */
   private enqueue<T>(job: () => Promise<T>): Promise<T> {
@@ -63,15 +71,16 @@ class ServerRound implements RoundBackend {
       }
     });
   }
-  pause() { void this.enqueue(() => api('/api/round/pause', { roundId: this.id })).catch(() => {}); }
-  resume() { void this.enqueue(() => api('/api/round/resume', { roundId: this.id })).catch(() => {}); }
+  pause() { this.paused = true; void this.enqueue(() => api('/api/round/pause', { roundId: this.id })).catch(() => {}); }
+  resume() { this.paused = false; void this.enqueue(() => api('/api/round/resume', { roundId: this.id })).catch(() => {}); }
   async finish() {
     if (this.done) return [];
     this.done = true;
+    clearInterval(this.heartbeatTimer);
     try {
       const r = await api<{ newAchievements: string[] }>('/api/round/finish', { roundId: this.id });
       return r.newAchievements;
     } catch { return []; }
   }
-  beacon() { if (!this.done) { this.done = true; beaconFinish(this.id); } }
+  beacon() { if (!this.done) { this.done = true; clearInterval(this.heartbeatTimer); beaconFinish(this.id); } }
 }
