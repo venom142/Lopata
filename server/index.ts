@@ -210,6 +210,28 @@ async function api(req: http.IncomingMessage, res: http.ServerResponse, url: URL
     return send(res, 200, { ok: true, coins: changed.rows[0].coins });
   }
 
+  if (route === 'GET /api/daily-bonus') {
+    const r = await pool.query("SELECT last_claimed_at FROM daily_bonus_claims WHERE user_id=$1", [uid]);
+    const last = r.rows[0]?.last_claimed_at ? new Date(r.rows[0].last_claimed_at) : null;
+    const next = last ? new Date(last.getTime() + 24 * 60 * 60 * 1000) : null;
+    return send(res, 200, { reward:100, canClaim:!next || next.getTime() <= Date.now(), lastClaimedAt:last?.toISOString() || null, nextClaimAt:next?.toISOString() || null });
+  }
+
+  if (route === 'POST /api/daily-bonus/claim') {
+    const result = await tx(async (db) => {
+      const locked = await db.query("SELECT user_id FROM user_stats WHERE user_id=$1 FOR UPDATE", [uid]);
+      if (!locked.rowCount) throw new svc.ApiError(404, 'user_not_found');
+      const previous = await db.query("SELECT last_claimed_at FROM daily_bonus_claims WHERE user_id=$1", [uid]);
+      const last = previous.rows[0]?.last_claimed_at ? new Date(previous.rows[0].last_claimed_at) : null;
+      const now = Date.now();
+      if (last && last.getTime() + 24 * 60 * 60 * 1000 > now) throw new svc.ApiError(409, 'daily_bonus_cooldown');
+      await db.query("INSERT INTO daily_bonus_claims(user_id,last_claimed_at) VALUES($1,now()) ON CONFLICT(user_id) DO UPDATE SET last_claimed_at=now()", [uid]);
+      const wallet = await db.query("UPDATE user_stats SET coins=coins+100,updated_at=now() WHERE user_id=$1 RETURNING coins", [uid]);
+      return { reward:100, coins:Number(wallet.rows[0].coins), nextClaimAt:new Date(now + 24 * 60 * 60 * 1000).toISOString() };
+    });
+    return send(res, 200, result);
+  }
+
   if (route === 'POST /api/promo/redeem') {
     const code = String(body.code || '').trim().toUpperCase();
     if (!/^[A-Z0-9_-]{3,32}$/.test(code)) throw new svc.ApiError(400,'promo_code_invalid');
