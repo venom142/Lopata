@@ -2,7 +2,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { assertConfig, config } from './config';
-import { migrate, pool } from './db';
+import { migrate, pool, tx } from './db';
 import { AuthError, rateLimit, signToken, validateInitData, verifyToken } from './security';
 import * as svc from './service';
 import { startBot } from './bot';
@@ -129,7 +129,7 @@ async function api(req: http.IncomingMessage, res: http.ServerResponse, url: URL
     if (!Number.isSafeInteger(submissionId) || submissionId <= 0 ||
         !Number.isSafeInteger(verifiedViews) || verifiedViews < 0 || verifiedViews > 100000000)
       throw new svc.ApiError(400, 'bad_input');
-    const result = await svc.tx(async (c) => {
+    const result = await tx(async (c) => {
       const row = await c.query("SELECT id,user_id,status FROM promo_submissions WHERE id=$1 FOR UPDATE", [submissionId]);
       if (!row.rowCount || row.rows[0].status !== 'pending') throw new svc.ApiError(409, 'already_reviewed');
       const reward = approve ? Math.floor(verifiedViews / 1000) * 100 : 0;
