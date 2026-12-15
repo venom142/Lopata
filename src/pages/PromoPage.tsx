@@ -9,7 +9,14 @@ export function PromoPage(){
  const [platform,setPlatform]=useState('tiktok'),[url,setUrl]=useState(''),[views,setViews]=useState('0');
  const [items,setItems]=useState<Submission[]>([]),[busy,setBusy]=useState(false),[message,setMessage]=useState('');
  const load=useCallback(async()=>{try{const r=await api<{submissions:Submission[]}>('/api/promo/me');setItems(r.submissions)}catch{}},[]);
- useEffect(()=>{if(auth.status==='ok')void load()},[auth.status,load]);
+ useEffect(()=>{
+  if(auth.status!=='ok')return;
+  void load();
+  const timer=window.setInterval(()=>{if(document.visibilityState==='visible')void load()},5000);
+  const onFocus=()=>{if(document.visibilityState==='visible')void load()};
+  document.addEventListener('visibilitychange',onFocus);
+  return()=>{window.clearInterval(timer);document.removeEventListener('visibilitychange',onFocus)};
+ },[auth.status,load]);
  const submit=async()=>{if(busy)return;setBusy(true);setMessage('');try{await api('/api/promo/submit',{platform,url:url.trim(),claimedViews:Number(views)});setUrl('');setViews('0');setMessage(t('promoPending'));await load()}catch(e){const code=e instanceof ApiError?e.code:'';setMessage(code==='promo_duplicate'?'Эта ссылка уже отправлена.':code==='promo_pending_limit'?'У тебя уже 5 заявок на проверке.':'Проверь ссылку и количество просмотров.')}finally{setBusy(false)}};
  if(auth.status==='loading')return <section className="page"><div className="empty"><div className="spinner"/></div></section>;
  if(auth.status!=='ok')return <section className="page"><h1>📢 {t('promoTitle')}</h1><div className="notice">{t('loginNeeded')}</div></section>;
