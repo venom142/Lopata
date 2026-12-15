@@ -297,3 +297,38 @@ main { padding: calc(10px + env(safe-area-inset-top, 0px)) 12px calc(var(--nav-h
   .controls { margin-top: 12px; }
   .diff { margin-top: 10px; }
 }
+
+
+/* Android phones: compact touch layout and lower visual overhead for mid-range GPUs. */
+.platform-android body { overscroll-behavior: none; -webkit-text-size-adjust: 100%; }
+.platform-android button, .platform-android select { touch-action: manipulation; }
+.platform-android .panel, .platform-android .card { box-shadow: 0 3px 14px rgba(0,0,0,.22); }
+.platform-android .overlay.dim { backdrop-filter: none; }
+.platform-android .scene canvas { touch-action: none; }
+@media (max-width: 600px) {
+  .platform-android main { padding-left: 10px; padding-right: 10px; }
+  .platform-android .scene { max-height: 54svh; }
+  .platform-android .controls { gap: 8px; }
+  .platform-android .round-btn { width: 42px; height: 44px; }
+  .platform-android .strike-btn { min-height: 48px; }
+}
+
+/* iPhone: respect the notch/home indicator and avoid WebKit input zoom. */
+.platform-ios html { -webkit-text-size-adjust: 100%; }
+.platform-ios body { min-height: 100dvh; }
+.platform-ios .app { min-height: 100dvh; }
+.platform-ios main { padding-top: calc(10px + env(safe-area-inset-top, 0px)); padding-bottom: calc(var(--nav-h) + 24px + env(safe-area-inset-bottom, 0px)); }
+.platform-ios .select-wrap select, .platform-ios input, .platform-ios textarea { font-size: 16px; }
+.platform-ios .scene, .platform-ios .scene canvas { touch-action: none; }
+@media (max-width: 430px) {
+  .platform-ios .panel { padding: 11px; }
+  .platform-ios .hud { gap: 10px; }
+  .platform-ios .nav { padding-bottom: calc(6px + env(safe-area-inset-bottom, 0px)); }
+}
+
+/* Desktop: use the full workspace and precise pointer affordances. */
+.platform-desktop button, .platform-desktop select { touch-action: manipulation; }
+@media (min-width: 760px) {
+  .platform-desktop .app { width: min(100%, 1160px); }
+  .platform-desktop .scene { cursor: crosshair; }
+}
