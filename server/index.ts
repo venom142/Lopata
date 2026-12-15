@@ -198,7 +198,8 @@ async function api(req: http.IncomingMessage, res: http.ServerResponse, url: URL
         await c.query("INSERT INTO admin_actions (admin_user_id,target_user_id,action,delta,balance_after) VALUES ($1,$2,'promo_reward',$3,$4)",
           [uid,row.rows[0].user_id,reward,wallet.rows[0].coins]);
       }
-      await notifyAdResult(Number(row.rows[0].user_id),approve,approve?verifiedViews:0,reward);\n      return { ok:true,reward };
+      await notifyAdResult(Number(row.rows[0].user_id),approve,approve?verifiedViews:0,reward);
+      return { ok:true,reward };
     });
     return send(res, 200, result);
   }
