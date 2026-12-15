@@ -30,6 +30,18 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         if (!alive) return;
         setToken(r.token);
         setAuth({ status: 'ok', profile: r.profile });
+        const referralCode = new URLSearchParams(window.location.search).get('ref')?.trim().toUpperCase();
+        if (referralCode && /^[A-Z0-9]{6,12}$/.test(referralCode)) {
+          try {
+            await api('/api/referral/apply', { code: referralCode });
+            const cleanUrl = new URL(window.location.href);
+            cleanUrl.searchParams.delete('ref');
+            window.history.replaceState({}, '', cleanUrl.toString());
+          } catch (e) {
+            // Invalid, self, or already-used referral links must not block game login.
+            console.info('[referral] link not applied', e instanceof ApiError ? e.code : 'error');
+          }
+        }
       } catch (e) {
         if (alive) setAuth({ status: 'error', code: e instanceof ApiError ? e.code : 'error' });
       }
