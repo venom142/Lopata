@@ -588,3 +588,9 @@ main{padding-left:18px;padding-right:18px}
  .referral-card{padding:17px}
  .referral-description{font-size:13px}
 }
+
+/* Daily bonus vertical rhythm */
+.daily-streak{margin:14px 0 0;min-height:58px;padding:13px 15px}
+.daily-claim{margin-top:14px!important;min-height:58px!important}
+.daily-claim+.muted{margin-top:14px!important;padding:0 5px}
+.daily-claim~.notice{margin-top:14px!important}
