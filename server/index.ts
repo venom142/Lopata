@@ -87,18 +87,7 @@ async function api(req: http.IncomingMessage, res: http.ServerResponse, url: URL
   if (route === 'GET /api/admin') {
     await requireAdmin(uid);
     const q = String(url.searchParams.get('q') || '').trim().slice(0, 80);
-    const pattern = '%' + q.replace(/[\\%_]/g, '\\  if (route === 'GET /api/admin') {
-    await requireAdmin(uid);
-    const [counts, users] = await Promise.all([
-      pool.query(`SELECT COUNT(*)::int AS players, COALESCE(SUM(s.hits),0)::bigint AS hits,
-        COALESCE(SUM(s.misses),0)::bigint AS misses, COALESCE(SUM(s.coins),0)::bigint AS coins
-        FROM users u LEFT JOIN user_stats s ON s.user_id=u.id`),
-      pool.query(`SELECT u.id, u.telegram_id::text AS telegram_id, u.first_name, u.last_name, u.username,
-        s.coins, s.hits, s.misses, s.best_streak, s.play_time_ms
-        FROM users u JOIN user_stats s ON s.user_id=u.id ORDER BY u.last_seen_at DESC LIMIT 100`),
-    ]);
-    return send(res, 200, { stats: counts.rows[0], users: users.rows });
-  }') + '%';
+    const pattern = '%' + q + '%';
     const [counts, users, actions] = await Promise.all([
       pool.query(`SELECT COUNT(*)::int AS players, COALESCE(SUM(s.hits),0)::bigint AS hits,
         COALESCE(SUM(s.misses),0)::bigint AS misses, COALESCE(SUM(s.coins),0)::bigint AS coins,
@@ -119,8 +108,7 @@ async function api(req: http.IncomingMessage, res: http.ServerResponse, url: URL
       pool.query(`SELECT a.id, a.action, a.delta, a.balance_after, a.created_at,
         admin.first_name AS admin_name, target.first_name AS target_name, target.username AS target_username
         FROM admin_actions a JOIN users admin ON admin.id=a.admin_user_id
-        JOIN users target ON target.id=a.target_user_id
-        ORDER BY a.created_at DESC LIMIT 20`),
+        JOIN users target ON target.id=a.target_user_id ORDER BY a.created_at DESC LIMIT 20`),
     ]);
     return send(res, 200, { stats: counts.rows[0], users: users.rows, actions: actions.rows });
   }
