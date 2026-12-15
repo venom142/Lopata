@@ -7,6 +7,12 @@ import { Avatar } from '../ui/Avatar';
 type Sort = 'hits' | 'streak' | 'accuracy';
 const pct = (a: number) => (a * 100).toFixed(1).replace(/\.0$/, '') + '%';
 const MEDAL = ['🥇', '🥈', '🥉'];
+const formatPlayTime = (ms: number) => {
+  const totalMinutes = Math.floor(Math.max(0, ms) / 60000);
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
+  return hours > 0 ? `${hours} ч ${minutes} мин` : `${minutes} мин`;
+};
 
 function metric(r: LbRow, sort: Sort) {
   return sort === 'hits' ? r.hits : sort === 'streak' ? r.bestStreak : pct(r.accuracy);
@@ -25,6 +31,7 @@ function Row({ r, sort }: { r: LbRow; sort: Sort }) {
           {sort !== 'hits' && <span>{t('hits')} {r.hits}</span>}
           {sort !== 'streak' && <span>{t('streak')} {r.bestStreak}</span>}
           {sort !== 'accuracy' && <span>{pct(r.accuracy)}</span>}
+          <span>⏱ {formatPlayTime(r.playTimeMs)}</span>
         </div>
       </div>
       <div className="lb-score">{metric(r, sort)}</div>
@@ -69,7 +76,7 @@ export function LeaderboardPage() {
           {me ? (
             <>
               <b className="me-rank">#{me.rank}</b>
-              <span className="me-sub">{t('hits')} {me.hits} · {t('streak')} {me.bestStreak} · {pct(me.accuracy)}</span>
+              <span className="me-sub">{t('hits')} {me.hits} · {t('streak')} {me.bestStreak} · {pct(me.accuracy)} · ⏱ {formatPlayTime(me.playTimeMs)}</span>
               {!meInList && <b className="me-score">{metric(me, sort)}</b>}
             </>
           ) : <span className="me-sub">{t('notRanked')}</span>}
