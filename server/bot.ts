@@ -90,6 +90,20 @@ if((z=s.match(/^\/review(?:@\w+)?\s+(\d+)\s+(\d+)$/i))){const sid=Number(z[1]),v
 if((z=s.match(/^\/reject(?:@\w+)?\s+(\d+)$/i))){const r=await pool.query("UPDATE promo_submissions SET status='rejected',reviewed_at=now() WHERE id=$1 AND status='pending' RETURNING id",[Number(z[1])]);return adminSend(chat,r.rowCount?'Заявка отклонена.':'Заявка не найдена или уже проверена.');}
 if(/^\/promolist(?:@\w+)?$/i.test(s)){const r=await pool.query('SELECT id,code,reward_coins,max_uses,used_count,active FROM promo_codes ORDER BY created_at DESC LIMIT 40');return adminSend(chat,r.rows.map((p:any)=>'#'+p.id+' '+p.code+' +'+p.reward_coins+' · '+p.used_count+'/'+p.max_uses+' · '+(p.active?'ON':'OFF')).join('\n')||'Промокодов нет.');}
 }catch(e:any){console.error('[bot] admin command',e.message);return adminSend(chat,'⚠️ '+String(e.message||'Ошибка').slice(0,250));}}
+
+export async function notifyAdSubmission(submissionId: number): Promise<void> {
+  const r = await pool.query("SELECT p.id,p.platform,p.url,p.claimed_views,u.first_name,u.username FROM promo_submissions p JOIN users u ON u.id=p.user_id WHERE p.id=$1",[submissionId]);
+  if (!r.rowCount) return;
+  const p=r.rows[0];
+  const message='📢 НОВАЯ ЗАЯВКА НА РЕКЛАМУ #'+p.id+'\n\nИгрок: '+(p.first_name||p.username||'Игрок')+'\nПлатформа: '+p.platform+'\nЗаявлено просмотров: '+p.claimed_views+'\nСсылка: '+p.url+'\n\nПроверить: /review '+p.id+' ФАКТИЧЕСКИЕ_ПРОСМОТРЫ\nОтклонить: /reject '+p.id;
+  await Promise.all(config.adminTelegramIds.map(id=>tg('sendMessage',{chat_id:id,text:message,disable_web_page_preview:true}).catch(e=>console.error('[bot] ad notification',e.message))));
+}
+export async function notifyAdResult(userId:number, approved:boolean, views:number, reward:number):Promise<void>{
+  const r=await pool.query('SELECT telegram_id::text FROM users WHERE id=$1',[userId]);
+  if(!r.rowCount)return;
+  const message=approved?'✅ Твоя рекламная заявка проверена!\nПодтверждено просмотров: '+views+'\nНачислено: +'+reward+' 🪙':'❌ Твоя рекламная заявка отклонена. Проверь ссылку и правила рекламы.';
+  await tg('sendMessage',{chat_id:r.rows[0].telegram_id,text:message}).catch(e=>console.error('[bot] player ad notification',e.message));
+}
 function handleUpdate(u: any, url: string) {
   if(u.callback_query){const q=u.callback_query;if(!adminOnly(q.from?.id)){void tg('answerCallbackQuery',{callback_query_id:q.id,text:'Нет доступа',show_alert:true}).catch(()=>{});return;}void tg('answerCallbackQuery',{callback_query_id:q.id}).catch(()=>{});void adminCallback(q).catch(e=>console.error('[bot] callback',e.message));return;}
   const m=u.message;if(!m?.text)return;
