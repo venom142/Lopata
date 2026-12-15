@@ -93,7 +93,7 @@ export class GameEngine {
   /* ---------------------------------------------------------------- setup */
   private resize() {
     const r = this.canvas.getBoundingClientRect();
-    const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    // A 2x backing store keeps the canvas crisp on iPhone while avoiding the large GPU/memory cost of 3x screens.\n    const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const w = Math.max(2, Math.round(r.width * dpr)), h = Math.max(2, Math.round(r.height * dpr));
     if (this.canvas.width !== w || this.canvas.height !== h) { this.canvas.width = w; this.canvas.height = h; }
     this.g.setTransform(w / W, 0, 0, h / H, 0, 0);
