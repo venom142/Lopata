@@ -119,7 +119,7 @@ CREATE INDEX IF NOT EXISTS admin_actions_created_idx ON admin_actions (created_a
 CREATE TABLE IF NOT EXISTS promo_submissions (
   id BIGSERIAL PRIMARY KEY,
   user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  platform TEXT NOT NULL CHECK (platform IN ('tiktok','youtube','telegram','other')),
+  platform TEXT NOT NULL CHECK (platform IN ('tiktok','youtube','telegram','instagram','facebook','x')),
   url TEXT NOT NULL,
   claimed_views INTEGER NOT NULL DEFAULT 0 CHECK (claimed_views >= 0),
   verified_views INTEGER NOT NULL DEFAULT 0 CHECK (verified_views >= 0),
