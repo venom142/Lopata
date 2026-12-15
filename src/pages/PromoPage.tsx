@@ -3,7 +3,7 @@ import { api, ApiError } from '../api';
 import { useSession } from '../session';
 import { useT } from '../i18n';
 type Submission={id:number;platform:string;url:string;claimed_views:number;verified_views:number;reward_coins:number;status:'pending'|'approved'|'rejected';created_at:string};
-const platformName=(p:string)=>({tiktok:'TikTok',youtube:'YouTube',telegram:'Telegram',other:'Другое'}[p]||p);
+const platformName=(p:string)=>({tiktok:'TikTok',youtube:'YouTube',telegram:'Telegram',instagram:'Instagram',facebook:'Facebook',x:'X'}[p]||p);
 export function PromoPage(){
  const {auth}=useSession();const {t}=useT();
  const [platform,setPlatform]=useState('tiktok'),[url,setUrl]=useState(''),[views,setViews]=useState('0');
@@ -16,7 +16,7 @@ export function PromoPage(){
  return <section className="page"><h1>📢 {t('promoTitle')}</h1>
   <div className="wallet-card">🪙 <b>{t('promoRate')}</b></div>
   <div className="card"><p>{t('promoInfo')}</p><p className="muted" style={{fontSize:12}}>{t('promoRules')}</p>
-   <label className="muted">{t('promoPlatform')}</label><select className="admin-search" value={platform} onChange={e=>setPlatform(e.target.value)}><option value="tiktok">TikTok</option><option value="youtube">YouTube</option><option value="telegram">Telegram</option><option value="other">Другое</option></select>
+   <label className="muted">{t('promoPlatform')}</label><select className="admin-search" value={platform} onChange={e=>setPlatform(e.target.value)}><option value="tiktok">TikTok</option><option value="youtube">YouTube</option><option value="telegram">Telegram</option><option value="instagram">Instagram</option><option value="facebook">Facebook</option><option value="x">X</option></select>
    <label className="muted">{t('promoUrl')}</label><input className="admin-search" value={url} onChange={e=>setUrl(e.target.value)} placeholder="https://..."/>
    <label className="muted">{t('promoViews')}</label><input className="admin-search" inputMode="numeric" value={views} onChange={e=>setViews(e.target.value.replace(/[^0-9]/g,''))}/>
    <button className="btn wide" disabled={busy||!url.trim()} onClick={()=>void submit()}>{busy?'…':t('promoSubmit')}</button>
