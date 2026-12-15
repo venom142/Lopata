@@ -53,6 +53,12 @@ function userFrom(req: http.IncomingMessage, body: any): number {
   return verifyToken(token);
 }
 
+async function requireAdmin(uid: number): Promise<void> {
+  if (!config.adminTelegramIds.length) throw new svc.ApiError(403, 'admin_not_configured');
+  const r = await pool.query('SELECT telegram_id::text AS telegram_id FROM users WHERE id = $1', [uid]);
+  if (!r.rows[0] || !config.adminTelegramIds.includes(String(r.rows[0].telegram_id))) throw new svc.ApiError(403, 'admin_only');
+}
+
 async function api(req: http.IncomingMessage, res: http.ServerResponse, url: URL) {
   const route = `${req.method} ${url.pathname}`;
   if (route === 'GET /api/health') {
@@ -77,6 +83,31 @@ async function api(req: http.IncomingMessage, res: http.ServerResponse, url: URL
 
   const uid = userFrom(req, body);
   if (!rateLimit('u:' + uid, 25, 60)) throw new svc.ApiError(429, 'rate_limited');
+
+  if (route === 'GET /api/admin') {
+    await requireAdmin(uid);
+    const [counts, users] = await Promise.all([
+      pool.query(`SELECT COUNT(*)::int AS players, COALESCE(SUM(s.hits),0)::bigint AS hits,
+        COALESCE(SUM(s.misses),0)::bigint AS misses, COALESCE(SUM(s.coins),0)::bigint AS coins
+        FROM users u LEFT JOIN user_stats s ON s.user_id=u.id`),
+      pool.query(`SELECT u.id, u.telegram_id::text AS telegram_id, u.first_name, u.last_name, u.username,
+        s.coins, s.hits, s.misses, s.best_streak, s.play_time_ms
+        FROM users u JOIN user_stats s ON s.user_id=u.id ORDER BY u.last_seen_at DESC LIMIT 100`),
+    ]);
+    return send(res, 200, { stats: counts.rows[0], users: users.rows });
+  }
+  if (route === 'POST /api/admin/coins') {
+    await requireAdmin(uid);
+    if (!rateLimit('admin:' + uid, 2, 8)) throw new svc.ApiError(429, 'rate_limited');
+    const targetId = Number(body.userId), delta = Number(body.delta);
+    if (!Number.isSafeInteger(targetId) || targetId <= 0 || !Number.isSafeInteger(delta) || delta === 0 || Math.abs(delta) > 1000000)
+      throw new svc.ApiError(400, 'bad_input');
+    const changed = await pool.query(
+      'UPDATE user_stats SET coins = coins + $2, updated_at=now() WHERE user_id=$1 AND coins + $2 >= 0 RETURNING coins',
+      [targetId, delta]);
+    if (!changed.rowCount) throw new svc.ApiError(404, 'player_not_found_or_insufficient_balance');
+    return send(res, 200, { ok: true, coins: changed.rows[0].coins });
+  }
 
   switch (route) {
     case 'GET /api/me': return send(res, 200, await svc.getProfile(uid));
