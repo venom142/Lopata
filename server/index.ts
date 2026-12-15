@@ -84,11 +84,30 @@ async function api(req: http.IncomingMessage, res: http.ServerResponse, url: URL
   const uid = userFrom(req, body);
   if (!rateLimit('u:' + uid, 25, 60)) throw new svc.ApiError(429, 'rate_limited');
 
+  if (route === 'GET /api/event') {
+    const r = await pool.query("SELECT event_key, starts_at, ends_at, GREATEST(0, FLOOR(EXTRACT(EPOCH FROM (ends_at-now()))))::int AS remaining_seconds FROM admin_events WHERE id=1 AND ends_at>now()");
+    return send(res, 200, { active: !!r.rowCount, event: r.rows[0] || null });
+  }
+
+  if (route === 'POST /api/admin/event/start') {
+    await requireAdmin(uid);
+    const minutes = Number(body.minutes);
+    if (!Number.isSafeInteger(minutes) || minutes < 1 || minutes > 525600) throw new svc.ApiError(400, 'bad_duration');
+    const r = await pool.query("INSERT INTO admin_events(id,event_key,starts_at,ends_at) VALUES(1,'kabeljon_abuse',now(),now()+($1::text || ' minutes')::interval) ON CONFLICT(id) DO UPDATE SET event_key='kabeljon_abuse',starts_at=now(),ends_at=now()+($1::text || ' minutes')::interval,updated_at=now() RETURNING starts_at,ends_at", [String(minutes)]);
+    return send(res, 200, { ok:true, active:true, event:r.rows[0] });
+  }
+
+  if (route === 'POST /api/admin/event/end') {
+    await requireAdmin(uid);
+    await pool.query("UPDATE admin_events SET ends_at=now(),updated_at=now() WHERE id=1");
+    return send(res, 200, { ok:true, active:false });
+  }
+
   if (route === 'GET /api/admin') {
     await requireAdmin(uid);
     const q = String(url.searchParams.get('q') || '').trim().slice(0, 80);
     const pattern = '%' + q + '%';
-    const [counts, users, actions, promos] = await Promise.all([
+    const [counts, users, actions, promos, event] = await Promise.all([
       pool.query(`SELECT COUNT(*)::int AS players, COALESCE(SUM(s.hits),0)::bigint AS hits,
         COALESCE(SUM(s.misses),0)::bigint AS misses, COALESCE(SUM(s.coins),0)::bigint AS coins,
         COUNT(*) FILTER (WHERE u.last_seen_at > now() - interval '5 minutes')::int AS active_players,
@@ -117,8 +136,9 @@ async function api(req: http.IncomingMessage, res: http.ServerResponse, url: URL
       pool.query(`SELECT p.id,p.platform,p.url,p.claimed_views,p.created_at,u.id AS user_id,
         u.first_name,u.username,u.public_id FROM promo_submissions p JOIN users u ON u.id=p.user_id
         WHERE p.status='pending' ORDER BY p.created_at ASC LIMIT 100`),
+      pool.query("SELECT event_key,starts_at,ends_at,GREATEST(0,FLOOR(EXTRACT(EPOCH FROM (ends_at-now()))))::int AS remaining_seconds FROM admin_events WHERE id=1 AND ends_at>now()"),
     ]);
-    return send(res, 200, { stats: counts.rows[0], users: users.rows, actions: actions.rows, promos: promos.rows });
+    return send(res, 200, { stats: counts.rows[0], users: users.rows, actions: actions.rows, promos: promos.rows, event: event.rows[0] || null });
   }
 
   if (route === 'POST /api/admin/promo/review') {
