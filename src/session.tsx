@@ -44,6 +44,30 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     } catch { /* keep the previous profile */ }
   }, []);
 
+
+
+  // Keep the shared player profile fresh while the Mini App stays open.
+  // This updates the wallet, stats, achievements and equipped cosmetics without tab changes.
+  useEffect(() => {
+    if (auth.status !== 'ok') return;
+    let alive = true;
+    let refreshing = false;
+    const refresh = async () => {
+      if (!alive || document.visibilityState === 'hidden' || refreshing) return;
+      refreshing = true;
+      try { await refreshProfile(); } finally { refreshing = false; }
+    };
+    const timer = window.setInterval(() => { void refresh(); }, 3000);
+    document.addEventListener('visibilitychange', refresh);
+    window.addEventListener('focus', refresh);
+    return () => {
+      alive = false;
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', refresh);
+      window.removeEventListener('focus', refresh);
+    };
+  }, [auth.status, refreshProfile]);
+
   const setLang = useCallback((l: Lang) => {
     setLangState(l);
     try { localStorage.setItem('sc_lang', l); } catch { /* ignore */ }
