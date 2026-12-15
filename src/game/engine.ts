@@ -88,7 +88,7 @@ export class GameEngine {
       this.backgroundSkin = background;
       this.bg = makeBackground(this.canvas.width, this.canvas.height, this.backgroundSkin);
     }
-    if (this.eventMode || shovel === 'event_knife' || character === 'event_character' || background === 'event_background') this.loadEventImage();
+    if (this.eventMode || character === 'event_character' || background === 'event_background') this.loadEventImage();
     else this.eventImage = null;
     this.dirty = true;
   }
@@ -333,7 +333,7 @@ export class GameEngine {
       target: { x: st.x, dir: st.dir, mode: st.mode, stun, gt }, shovelSkin: this.shovelSkin, characterSkin: this.characterSkin,
       particles: this.particles, texts: this.texts, decals: this.decals,
     };
-    drawScene(this.g, this.bg!, scene, this.eventImage);
+    drawScene(this.g, this.bg!, scene, this.eventImage, this.eventMode, this.characterSkin === 'event_character', this.backgroundSkin === 'event_background');
   };
 
   private drawLoading() {
