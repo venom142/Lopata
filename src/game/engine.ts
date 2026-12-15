@@ -88,6 +88,8 @@ export class GameEngine {
       this.backgroundSkin = background;
       this.bg = makeBackground(this.canvas.width, this.canvas.height, this.backgroundSkin);
     }
+    if (this.eventMode || shovel === 'event_knife' || character === 'event_character' || background === 'event_background') this.loadEventImage();
+    else this.eventImage = null;
     this.dirty = true;
   }
 
@@ -110,14 +112,19 @@ export class GameEngine {
 
   setPersistent(p: boolean) { this.persistent = p; }
 
+  private loadEventImage() {
+    if (this.eventImage || this.loadingEventImage) return;
+    const img = new Image(); this.loadingEventImage = true;
+    img.onload = () => { this.loadingEventImage = false; if (this.destroyed) return; this.eventImage = img; this.dirty = true; };
+    img.onerror = () => { this.loadingEventImage = false; };
+    img.src = '/IMG_20261215_180642_215.jpg';
+  }
+  private loadingEventImage = false;
+
   setEventMode(active: boolean) {
-    if (this.eventMode === active) return;
     this.eventMode = active;
-    if (active) {
-      const img = new Image();
-      img.onload = () => { if (this.destroyed || !this.eventMode) return; this.eventImage = img; this.dirty = true; };
-      img.src = '/IMG_20261215_180642_215.jpg';
-    } else { this.eventImage = null; }
+    if (active) this.loadEventImage();
+    else if (this.shovelSkin !== 'event_knife' && this.characterSkin !== 'event_character' && this.backgroundSkin !== 'event_background') this.eventImage = null;
     this.dirty = true;
   }
 
