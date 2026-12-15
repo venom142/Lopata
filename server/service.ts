@@ -81,17 +81,23 @@ export async function getProfile(userId: number) {
 
 /* ----------------------------------------------------------- achievements */
 
-async function shovelCoinMultiplier(c: PoolClient, userId: number): Promise<number> {
-  const r = await c.query("SELECT item_id FROM equipped_cosmetics WHERE user_id = $1 AND category = 'shovel'", [userId]);
-  const item = COSMETICS.find((x) => x.id === (r.rows[0]?.item_id ?? 'shovel_basic'));
-  return 1 + (item?.bonusPercent ?? 0) / 100;
+async function cosmeticCoinMultiplier(c: PoolClient, userId: number): Promise<number> {
+  const r = await c.query(
+    "SELECT category, item_id FROM equipped_cosmetics WHERE user_id = $1 AND category IN ('shovel', 'background')",
+    [userId],
+  );
+  const shovelId = r.rows.find((x) => x.category === 'shovel')?.item_id ?? 'shovel_basic';
+  const backgroundId = r.rows.find((x) => x.category === 'background')?.item_id ?? 'bg_basic';
+  const shovel = COSMETICS.find((x) => x.id === shovelId);
+  const background = COSMETICS.find((x) => x.id === backgroundId);
+  return 1 + ((shovel?.bonusPercent ?? 0) + (background?.bonusPercent ?? 0)) / 100;
 }
 
 /** Apply the equipped shovel bonus without losing fractional coins on small rewards. */
 async function awardCoinsWithShovelBonus(c: PoolClient, userId: number, baseCoins: number): Promise<number> {
   if (baseCoins <= 0) return 0;
   const [multiplier, stats] = await Promise.all([
-    shovelCoinMultiplier(c, userId),
+    cosmeticCoinMultiplier(c, userId),
     c.query('SELECT coin_bonus_remainder FROM user_stats WHERE user_id = $1 FOR UPDATE', [userId]),
   ]);
   const exact = baseCoins * multiplier + Number(stats.rows[0]?.coin_bonus_remainder ?? 0);
@@ -113,7 +119,7 @@ async function awardAchievements(c: PoolClient, userId: number): Promise<string[
     [userId, eligible]);
   // Pay every unlocked achievement once, including older achievements earned before this update.
   const rewardCodes = ACHIEVEMENTS.map((a) => a.code);
-  const multiplier = await shovelCoinMultiplier(c, userId);
+  const multiplier = await cosmeticCoinMultiplier(c, userId);
   const rewardValues = ACHIEVEMENTS.map((a) => Math.round(({ easy: 100, normal: 250, hard: 500, epic: 1000, legendary: 2000, secret: 3000 }[a.tier]) * multiplier));
   const paid = await c.query(
     `INSERT INTO achievement_rewards (user_id, code, coins_awarded)
