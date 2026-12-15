@@ -5,7 +5,7 @@ import { assertConfig, config } from './config';
 import { migrate, pool, tx } from './db';
 import { AuthError, rateLimit, signToken, validateInitData, verifyToken } from './security';
 import * as svc from './service';
-import { startBot } from './bot';
+import { startBot, notifyAdSubmission, notifyAdResult } from './bot';
 
 const MIME: Record<string, string> = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
@@ -185,7 +185,7 @@ async function api(req: http.IncomingMessage, res: http.ServerResponse, url: URL
     const verifiedViews = Number(body.verifiedViews);
     const approve = body.approve === true;
     if (!Number.isSafeInteger(submissionId) || submissionId <= 0 ||
-        !Number.isSafeInteger(verifiedViews) || verifiedViews < 0 || verifiedViews > 100000000)
+        !Number.isSafeInteger(verifiedViews) || verifiedViews < 1000 || verifiedViews > 100000000)
       throw new svc.ApiError(400, 'bad_input');
     const result = await tx(async (c) => {
       const row = await c.query("SELECT id,user_id,status FROM promo_submissions WHERE id=$1 FOR UPDATE", [submissionId]);
@@ -198,7 +198,7 @@ async function api(req: http.IncomingMessage, res: http.ServerResponse, url: URL
         await c.query("INSERT INTO admin_actions (admin_user_id,target_user_id,action,delta,balance_after) VALUES ($1,$2,'promo_reward',$3,$4)",
           [uid,row.rows[0].user_id,reward,wallet.rows[0].coins]);
       }
-      return { ok:true,reward };
+      await notifyAdResult(Number(row.rows[0].user_id),approve,approve?verifiedViews:0,reward);\n      return { ok:true,reward };
     });
     return send(res, 200, result);
   }
@@ -272,7 +272,7 @@ async function api(req: http.IncomingMessage, res: http.ServerResponse, url: URL
       const urlText = String(body.url || '').trim();
       const claimedViews = Number(body.claimedViews || 0);
       if (!['tiktok','youtube','telegram','instagram','facebook','x'].includes(platform) ||
-          !Number.isSafeInteger(claimedViews) || claimedViews < 0 || claimedViews > 100000000 ||
+          !Number.isSafeInteger(claimedViews) || claimedViews < 1000 || claimedViews > 100000000 ||
           urlText.length > 500 || !/^https:\/\/(?:www\.|m\.)?(?:tiktok\.com|vt\.tiktok\.com|vm\.tiktok\.com|youtube\.com|youtu\.be|t\.me|telegram\.me|instagram\.com|facebook\.com|x\.com)\//i.test(urlText))
         throw new svc.ApiError(400,'bad_promo_submission');
       const duplicate = await pool.query("SELECT 1 FROM promo_submissions WHERE url=$1 AND status<>'rejected' LIMIT 1",[urlText]);
@@ -281,6 +281,7 @@ async function api(req: http.IncomingMessage, res: http.ServerResponse, url: URL
       if (Number(pending.rows[0].n) >= 5) throw new svc.ApiError(429,'promo_pending_limit');
       const inserted = await pool.query("INSERT INTO promo_submissions(user_id,platform,url,claimed_views) VALUES($1,$2,$3,$4) RETURNING id,platform,url,claimed_views,verified_views,reward_coins,status,created_at",
         [uid,platform,urlText,claimedViews]);
+      await notifyAdSubmission(Number(inserted.rows[0].id));
       return send(res,201,{ submission:inserted.rows[0] });
     }
     case 'GET /api/me': return send(res, 200, await svc.getProfile(uid));
