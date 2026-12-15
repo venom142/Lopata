@@ -173,3 +173,26 @@ CREATE TABLE IF NOT EXISTS daily_bonus_claims (
   user_id BIGINT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
   last_claimed_at TIMESTAMPTZ NOT NULL
 );
+
+
+-- Daily streak and repeatable daily quests.
+ALTER TABLE daily_bonus_claims ADD COLUMN IF NOT EXISTS streak_days INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS referral_code TEXT;
+UPDATE users SET referral_code='LC' || upper(substr(md5(telegram_id::text),1,8)) WHERE referral_code IS NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS users_referral_code_idx ON users(referral_code);
+CREATE TABLE IF NOT EXISTS referrals (
+  id BIGSERIAL PRIMARY KEY,
+  inviter_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  invited_id BIGINT NOT NULL UNIQUE REFERENCES users(id) ON DELETE CASCADE,
+  reward_paid BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  CHECK (inviter_id <> invited_id)
+);
+CREATE TABLE IF NOT EXISTS daily_quest_claims (
+  user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  quest_date DATE NOT NULL DEFAULT CURRENT_DATE,
+  quest_code TEXT NOT NULL,
+  reward_coins INTEGER NOT NULL CHECK (reward_coins > 0),
+  claimed_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY(user_id,quest_date,quest_code)
+);
