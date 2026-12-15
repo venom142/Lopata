@@ -26,4 +26,9 @@ export const COSMETICS: Cosmetic[] = [
   { id: 'bg_cyberpunk', category: 'background', price: 10000, icon: '🏙️', nameKey: 'bg_cyberpunk', descriptionKey: 'bg_cyberpunk_d', bonusPercent: 40 },
   { id: 'bg_galaxy', category: 'background', price: 15000, icon: '🌠', nameKey: 'bg_galaxy', descriptionKey: 'bg_galaxy_d', bonusPercent: 45 },
   { id: 'bg_gold', category: 'background', price: 25000, icon: '👑', nameKey: 'bg_gold', descriptionKey: 'bg_gold_d', bonusPercent: 50 },
+
+  // Temporary event catalog; ownership is permanent, but purchases are accepted only while the event is active.
+  { id: 'event_knife', category: 'shovel', price: 14888, icon: '🔪', nameKey: 'event_knife', descriptionKey: 'event_item_d', bonusPercent: 50 },
+  { id: 'event_character', category: 'character', price: 14888, icon: '🧍', nameKey: 'event_character', descriptionKey: 'event_item_d', bonusPercent: 50 },
+  { id: 'event_background', category: 'background', price: 14888, icon: '🖼️', nameKey: 'event_background', descriptionKey: 'event_item_d', bonusPercent: 50 },
 ];
