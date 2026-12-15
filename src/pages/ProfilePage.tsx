@@ -9,7 +9,7 @@ const formatPlayTime = (ms: number) => {
   const totalMinutes = Math.floor(Math.max(0, ms) / 60000);
   const hours = Math.floor(totalMinutes / 60);
   const minutes = totalMinutes % 60;
-  return hours > 0 ? `${hours} ч ${minutes} мин` : `${minutes} мин`;
+  return hours > 0 ? `${hours} ${minutes} min` : `${minutes} min`;
 };
 
 export function ProfilePage() {
@@ -22,7 +22,7 @@ export function ProfilePage() {
     <div className="card">
       <div className="row-between"><span>{t('language')}</span>
         <div className="seg small">
-          {(['uk', 'ru'] as Lang[]).map((l) => <button key={l} className={lang === l ? 'on' : ''} onClick={() => setLang(l)}>{l === 'uk' ? 'UA' : 'RU'}</button>)}
+          {(['uk', 'ru', 'en'] as Lang[]).map((l) => <button key={l} className={lang === l ? 'on' : ''} onClick={() => setLang(l)}>{l.toUpperCase()}</button>)}
         </div>
       </div>
     </div>
@@ -43,7 +43,7 @@ export function ProfilePage() {
     );
   }
   const p = auth.profile;
-  const name = [p.firstName, p.lastName].filter(Boolean).join(' ') || p.username || 'Player';
+  const name = [p.firstName, p.lastName].filter(Boolean).join(' ') || p.username || t('playerFallback');
   const s = p.stats;
   const copy = () => { navigator.clipboard?.writeText(p.id).then(() => toast({ icon: '📋', title: t('copied') })).catch(() => {}); };
   const items: [string, string | number][] = [
@@ -64,7 +64,7 @@ export function ProfilePage() {
         {items.map(([k, v]) => <div className="stat" key={k}><div className="stat-v">{v}</div><div className="stat-k">{k}</div></div>)}
       </div>
       <div className="card">
-        <div className="row-between"><span>{t('registered')}</span><b>{new Date(p.registeredAt).toLocaleDateString(lang === 'uk' ? 'uk-UA' : 'ru-RU', { day: 'numeric', month: 'long', year: 'numeric' })}</b></div>
+        <div className="row-between"><span>{t('registered')}</span><b>{new Date(p.registeredAt).toLocaleDateString(lang === 'uk' ? 'uk-UA' : lang === 'ru' ? 'ru-RU' : 'en-US', { day: 'numeric', month: 'long', year: 'numeric' })}</b></div>
       </div>
       {langSwitch}
       {tg() && <button className="btn wide ghost" onClick={closeApp}>← {t('backToTg')}</button>}
