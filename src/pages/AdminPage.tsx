@@ -10,12 +10,26 @@ type Action = {id:number;action:string;delta:number;balance_after:number;created
 type Data = {
   stats:{players:number;hits:number|string;misses:number|string;coins:number|string;active_players:number;new_today:number;
     play_time_ms:number|string;active_sessions:number;achievements_unlocked:number};
-  users:Player[]; actions:Action[];
+  users:Player[]; actions:Action[]; promos:{id:number;platform:string;url:string;claimed_views:number;created_at:string;user_id:number;first_name:string;username:string|null;public_id:string}[];
 };
 const num=(v:number|string|undefined)=>Number(v||0);
 const fmt=(v:number|string|undefined)=>num(v).toLocaleString('ru-RU');
 const duration=(v:number|string|undefined)=>{const m=Math.floor(num(v)/60000);const h=Math.floor(m/60);return h? h+' ч '+(m%60)+' мин':m+' мин';};
 const date=(v:string)=>v?new Date(v).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'—';
+
+function PromoReview({item,onReview}:{item:Data['promos'][number];onReview:(id:number,approve:boolean,views:number)=>void}){
+ const [views,setViews]=useState(String(item.claimed_views||0));
+ return <div style={{padding:'12px 0',borderBottom:'1px solid var(--line)'}}>
+  <b>{item.first_name||item.username||'Игрок'} · {item.platform}</b>
+  <div className="muted" style={{fontSize:12}}>Заявлено: {fmt(item.claimed_views)} просмотров</div>
+  <a href={item.url} target="_blank" rel="noreferrer" style={{display:'block',overflowWrap:'anywhere',margin:'7px 0',color:'var(--blue)'}}>{item.url}</a>
+  <input className="admin-search" inputMode="numeric" value={views} onChange={e=>setViews(e.target.value.replace(/[^0-9]/g,''))} placeholder="Подтверждённые просмотры"/>
+  <div className="row-between" style={{gap:8}}>
+   <button className="btn" onClick={()=>onReview(item.id,true,Number(views))}>✓ Подтвердить</button>
+   <button className="btn ghost" onClick={()=>onReview(item.id,false,0)}>✕ Отклонить</button>
+  </div>
+ </div>;
+}
 
 export function AdminPage(){
  const [data,setData]=useState<Data|null>(null),[query,setQuery]=useState(''),[amount,setAmount]=useState('100');
@@ -24,6 +38,7 @@ export function AdminPage(){
  useEffect(()=>{void load('')},[]);
  const change=async(p:Player,sign:1|-1)=>{const n=Number(amount);if(!Number.isSafeInteger(n)||n<1||n>1000000){setMessage('Введи число от 1 до 1 000 000');return}
   setBusy(p.id);setMessage('');try{await api('/api/admin/coins',{userId:p.id,delta:n*sign});setMessage((sign>0?'Начислено ':'Снято ')+fmt(n)+' монет · '+(p.first_name||'Игрок'));await load()}catch{setMessage('Операция не выполнена. Проверь баланс игрока.')}finally{setBusy(null)}};
+ const review=async(id:number,approve:boolean,views:number)=>{try{await api('/api/admin/promo/review',{submissionId:id,approve,verifiedViews:views});setMessage(approve?'Реклама подтверждена, награда начислена.':'Заявка отклонена.');await load()}catch{setMessage('Не удалось обработать заявку. Возможно, её уже проверили.')}};
  const stats=data?.stats;
  return <section className="page admin-page">
   <div className="row-between"><div><div className="muted" style={{fontSize:12,fontWeight:800,letterSpacing:1}}>LOPATA CHALLENGE · CONTROL CENTER</div><h1>🛡️ Мега-админка</h1></div><button className="btn ghost" disabled={loading} onClick={()=>void load()}>↻ Обновить</button></div>
@@ -60,9 +75,13 @@ export function AdminPage(){
   </div>)}
   {data&&!data.users.length&&<div className="empty">Игроки не найдены</div>}
   <div className="card">
+   <div className="row-between"><h2>📢 Реклама игроков</h2><span className="muted">{data?.promos?.length??0} на проверке</span></div>
+   {!data?.promos?.length?<p className="muted">Новых рекламных заявок нет.</p>:data.promos.map(p=><PromoReview key={p.id} item={p} onReview={review}/>)}
+  </div>
+  <div className="card">
    <div className="row-between"><h2>🧾 Журнал действий</h2><span className="muted">Последние 20</span></div>
    {!data?.actions?.length?<p className="muted">Операций пока нет.</p>:data.actions.map(a=><div key={a.id} style={{padding:'10px 0',borderBottom:'1px solid var(--line)'}}>
-    <div className="row-between"><b>{a.action==='coins_add'?'🟢 Начисление':'🔴 Списание'}</b><b>{a.delta>0?'+':''}{fmt(a.delta)} 🪙</b></div>
+    <div className="row-between"><b>{a.action==='coins_add'?'🟢 Начисление':a.action==='promo_reward'?'📢 Награда за рекламу':'🔴 Списание'}</b><b>{a.delta>0?'+':''}{fmt(a.delta)} 🪙</b></div>
     <div className="muted" style={{fontSize:12}}>Игрок: {a.target_name||a.target_username||'Игрок'} · Баланс после: {fmt(a.balance_after)}</div>
     <div className="muted" style={{fontSize:11}}>{date(a.created_at)}</div>
    </div>)}
