@@ -5,6 +5,13 @@ import { Avatar } from '../ui/Avatar';
 import { closeApp, tg } from '../telegram';
 import { useToast } from '../ui/Toasts';
 
+const formatPlayTime = (ms: number) => {
+  const totalMinutes = Math.floor(Math.max(0, ms) / 60000);
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
+  return hours > 0 ? `${hours} ч ${minutes} мин` : `${minutes} мин`;
+};
+
 export function ProfilePage() {
   const { t, lang, setLang } = useT();
   const { auth, retry } = useSession();
@@ -42,6 +49,7 @@ export function ProfilePage() {
   const items: [string, string | number][] = [
     [t('hits'), s.hits], [t('misses'), s.misses], [t('bestStreak'), s.bestStreak],
     [t('total'), s.totalStrikes], [t('accuracy'), (s.accuracy * 100).toFixed(1) + '%'], [t('rounds'), s.roundsPlayed],
+    [t('playTime'), formatPlayTime(s.playTimeMs)],
   ];
   return (
     <section className="page">
