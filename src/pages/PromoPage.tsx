@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState } from 'react';
 import { api, ApiError } from '../api';
 import { useSession } from '../session';
 import { useT } from '../i18n';
-import { PromoCodeRedeem } from './PromoCodeRedeem';
 type Submission={id:number;platform:string;url:string;claimed_views:number;verified_views:number;reward_coins:number;status:'pending'|'approved'|'rejected';created_at:string};
 const platformName=(p:string)=>({tiktok:'TikTok',youtube:'YouTube',telegram:'Telegram',instagram:'Instagram',facebook:'Facebook',x:'X'}[p]||p);
 export function PromoPage(){
@@ -22,7 +21,6 @@ export function PromoPage(){
  if(auth.status==='loading')return <section className="page"><div className="empty"><div className="spinner"/></div></section>;
  if(auth.status!=='ok')return <section className="page"><h1>📢 {t('promoTitle')}</h1><div className="notice">{t('loginNeeded')}</div></section>;
  return <section className="page"><h1>📢 {t('promoTitle')}</h1>
-  <PromoCodeRedeem />
   <div className="wallet-card">🪙 <b>{t('promoRate')}</b></div>
   <div className="card"><p>{t('promoInfo')}</p><p className="muted" style={{fontSize:12}}>{t('promoRules')}</p>
    <label className="muted">{t('promoPlatform')}</label><select className="admin-search" value={platform} onChange={e=>setPlatform(e.target.value)}><option value="tiktok">TikTok</option><option value="youtube">YouTube</option><option value="telegram">Telegram</option><option value="instagram">Instagram</option><option value="facebook">Facebook</option><option value="x">X</option></select>
