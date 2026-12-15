@@ -37,7 +37,7 @@ export function ShopPage() {
     {categories.map((category) => <section className="shop-section" key={category}>
       <h2>{category === 'shovel' ? t('shopShovels') : t('shopBackgrounds')}</h2>
       <div className="shop-grid">
-        {COSMETICS.filter((item) => item.category === category).map((item) => {
+        {COSMETICS.filter((item) => item.category === category && !item.id.startsWith('event_')).map((item) => {
           const owned = profile.ownedCosmetics.includes(item.id) || item.price === 0;
           const equipped = profile.equippedCosmetics[category] === item.id;
           return <article className={'shop-item' + (equipped ? ' equipped' : '')} key={item.id}>
