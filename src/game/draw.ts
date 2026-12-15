@@ -188,6 +188,12 @@ function drawShovel(g: CanvasRenderingContext2D, x: number, y: number, skin: str
     shovel_galaxy: { shaft:'#30205f',grip:'#c58aff',blade:'#754bd1',edge:'#e5caff' },
     shovel_diamond: { shaft:'#477f9b',grip:'#f3ffff',blade:'#a9f0ff',edge:'#ffffff' },
   };
+  if (skin === 'event_knife') {
+    g.save(); g.translate(x, y - 22); g.rotate(-0.32);
+    g.fillStyle = '#292f3a'; g.beginPath(); g.roundRect(-4, -4, 8, 28, 3); g.fill();
+    g.fillStyle = '#dce5ed'; g.beginPath(); g.moveTo(-4, -4); g.lineTo(4, -4); g.lineTo(3, -43); g.lineTo(0, -51); g.lineTo(-3, -43); g.closePath(); g.fill();
+    g.strokeStyle = '#69798b'; g.lineWidth = 1.2; g.stroke(); g.restore(); return;
+  }
   const colors = shovelPalettes[skin] ?? { shaft:'#2f3644',grip:'#aab3c2',blade:'#c3cad6',edge:'#eef2f9' };
   const handleLen = 78;
   g.lineCap = 'round'; g.lineJoin = 'round';
