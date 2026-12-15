@@ -2,6 +2,7 @@ import path from 'node:path';
 
 export const config = {
   port: Number(process.env.PORT || 3000),
+  adminTelegramIds: (process.env.ADMIN_TELEGRAM_IDS || '').split(',').map((x) => x.trim()).filter(Boolean),
   databaseUrl: process.env.DATABASE_URL || 'postgres://postgres:postgres@localhost:5432/shovel',
   pgSsl: process.env.PGSSL === 'true',
   /** Telegram bot token. Used ONLY on the server to verify initData signatures. */
