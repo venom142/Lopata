@@ -83,7 +83,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const setLang = useCallback((l: Lang) => {
     setLangState(l);
     try { localStorage.setItem('sc_lang', l); } catch { /* ignore */ }
-    document.documentElement.lang = l;
+    document.documentElement.lang = l === 'uk' ? 'uk-UA' : l === 'ru' ? 'ru-RU' : 'en';
   }, []);
   const langValue = useMemo(() => ({ lang, setLang, t: (k: Key) => DICT[lang][k] }), [lang, setLang]);
   const value = useMemo(() => ({ auth, refreshProfile, retry: () => { setAuth({ status: 'loading' }); setAttempt((n) => n + 1); } }), [auth, refreshProfile]);
