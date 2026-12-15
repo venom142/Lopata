@@ -228,7 +228,7 @@ export const MIN_STRIKES_FOR_ROUND = 10;
 
 
 /** One-time coin rewards for each achievement tier. */
-export const ACHIEVEMENT_REWARDS = { easy: 10, normal: 25, hard: 50, epic: 100, legendary: 200, secret: 300 } as const;
+export const ACHIEVEMENT_REWARDS = { easy: 100, normal: 250, hard: 500, epic: 1000, legendary: 2000, secret: 3000 } as const;
 export function achievementReward(code: string): number {
   const achievement = ACHIEVEMENTS.find((item) => item.code === code);
   return achievement ? ACHIEVEMENT_REWARDS[achievement.tier] : 0;
