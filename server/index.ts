@@ -86,6 +86,9 @@ async function api(req: http.IncomingMessage, res: http.ServerResponse, url: URL
 
   if (route === 'GET /api/admin') {
     await requireAdmin(uid);
+    const q = String(url.searchParams.get('q') || '').trim().slice(0, 80);
+    const pattern = '%' + q.replace(/[\\%_]/g, '\\  if (route === 'GET /api/admin') {
+    await requireAdmin(uid);
     const [counts, users] = await Promise.all([
       pool.query(`SELECT COUNT(*)::int AS players, COALESCE(SUM(s.hits),0)::bigint AS hits,
         COALESCE(SUM(s.misses),0)::bigint AS misses, COALESCE(SUM(s.coins),0)::bigint AS coins
@@ -95,6 +98,31 @@ async function api(req: http.IncomingMessage, res: http.ServerResponse, url: URL
         FROM users u JOIN user_stats s ON s.user_id=u.id ORDER BY u.last_seen_at DESC LIMIT 100`),
     ]);
     return send(res, 200, { stats: counts.rows[0], users: users.rows });
+  }') + '%';
+    const [counts, users, actions] = await Promise.all([
+      pool.query(`SELECT COUNT(*)::int AS players, COALESCE(SUM(s.hits),0)::bigint AS hits,
+        COALESCE(SUM(s.misses),0)::bigint AS misses, COALESCE(SUM(s.coins),0)::bigint AS coins,
+        COUNT(*) FILTER (WHERE u.last_seen_at > now() - interval '5 minutes')::int AS active_players,
+        COUNT(*) FILTER (WHERE u.created_at >= date_trunc('day', now()))::int AS new_today,
+        COALESCE(SUM(s.play_time_ms),0)::bigint AS play_time_ms,
+        (SELECT COUNT(*)::int FROM rounds WHERE status='active' AND last_activity_at > now() - interval '10 minutes') AS active_sessions,
+        (SELECT COUNT(*)::int FROM achievements)::int AS achievements_unlocked
+        FROM users u LEFT JOIN user_stats s ON s.user_id=u.id`),
+      pool.query(`SELECT u.id, u.telegram_id::text AS telegram_id, u.public_id, u.first_name, u.last_name, u.username,
+        u.created_at, u.last_seen_at, s.coins, s.hits, s.misses, s.best_streak, s.rounds_played, s.play_time_ms,
+        (SELECT COUNT(*)::int FROM achievements a WHERE a.user_id=u.id) AS achievements
+        FROM users u JOIN user_stats s ON s.user_id=u.id
+        WHERE $1 = '' OR u.first_name ILIKE $2 OR COALESCE(u.last_name,'') ILIKE $2
+          OR COALESCE(u.username,'') ILIKE $2 OR u.telegram_id::text ILIKE $2
+          OR u.public_id ILIKE $2 OR u.id::text ILIKE $2
+        ORDER BY u.last_seen_at DESC LIMIT 100`, [q, pattern]),
+      pool.query(`SELECT a.id, a.action, a.delta, a.balance_after, a.created_at,
+        admin.first_name AS admin_name, target.first_name AS target_name, target.username AS target_username
+        FROM admin_actions a JOIN users admin ON admin.id=a.admin_user_id
+        JOIN users target ON target.id=a.target_user_id
+        ORDER BY a.created_at DESC LIMIT 20`),
+    ]);
+    return send(res, 200, { stats: counts.rows[0], users: users.rows, actions: actions.rows });
   }
   if (route === 'POST /api/admin/coins') {
     await requireAdmin(uid);
@@ -106,6 +134,9 @@ async function api(req: http.IncomingMessage, res: http.ServerResponse, url: URL
       'UPDATE user_stats SET coins = coins + $2, updated_at=now() WHERE user_id=$1 AND coins + $2 >= 0 RETURNING coins',
       [targetId, delta]);
     if (!changed.rowCount) throw new svc.ApiError(404, 'player_not_found_or_insufficient_balance');
+    await pool.query(
+      'INSERT INTO admin_actions (admin_user_id,target_user_id,action,delta,balance_after) VALUES ($1,$2,$3,$4,$5)',
+      [uid, targetId, delta > 0 ? 'coins_add' : 'coins_remove', delta, changed.rows[0].coins]);
     return send(res, 200, { ok: true, coins: changed.rows[0].coins });
   }
 
