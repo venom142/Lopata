@@ -88,7 +88,7 @@ async function api(req: http.IncomingMessage, res: http.ServerResponse, url: URL
     await requireAdmin(uid);
     const q = String(url.searchParams.get('q') || '').trim().slice(0, 80);
     const pattern = '%' + q + '%';
-    const [counts, users, actions] = await Promise.all([
+    const [counts, users, actions, promos] = await Promise.all([
       pool.query(`SELECT COUNT(*)::int AS players, COALESCE(SUM(s.hits),0)::bigint AS hits,
         COALESCE(SUM(s.misses),0)::bigint AS misses, COALESCE(SUM(s.coins),0)::bigint AS coins,
         COUNT(*) FILTER (WHERE u.last_seen_at > now() - interval '5 minutes')::int AS active_players,
@@ -114,9 +114,37 @@ async function api(req: http.IncomingMessage, res: http.ServerResponse, url: URL
         admin.first_name AS admin_name, target.first_name AS target_name, target.username AS target_username
         FROM admin_actions a JOIN users admin ON admin.id=a.admin_user_id
         JOIN users target ON target.id=a.target_user_id ORDER BY a.created_at DESC LIMIT 20`),
+      pool.query(`SELECT p.id,p.platform,p.url,p.claimed_views,p.created_at,u.id AS user_id,
+        u.first_name,u.username,u.public_id FROM promo_submissions p JOIN users u ON u.id=p.user_id
+        WHERE p.status='pending' ORDER BY p.created_at ASC LIMIT 100`),
     ]);
-    return send(res, 200, { stats: counts.rows[0], users: users.rows, actions: actions.rows });
+    return send(res, 200, { stats: counts.rows[0], users: users.rows, actions: actions.rows, promos: promos.rows });
   }
+
+  if (route === 'POST /api/admin/promo/review') {
+    await requireAdmin(uid);
+    const submissionId = Number(body.submissionId);
+    const verifiedViews = Number(body.verifiedViews);
+    const approve = body.approve === true;
+    if (!Number.isSafeInteger(submissionId) || submissionId <= 0 ||
+        !Number.isSafeInteger(verifiedViews) || verifiedViews < 0 || verifiedViews > 100000000)
+      throw new svc.ApiError(400, 'bad_input');
+    const result = await svc.tx(async (c) => {
+      const row = await c.query("SELECT id,user_id,status FROM promo_submissions WHERE id=$1 FOR UPDATE", [submissionId]);
+      if (!row.rowCount || row.rows[0].status !== 'pending') throw new svc.ApiError(409, 'already_reviewed');
+      const reward = approve ? Math.floor(verifiedViews / 1000) * 100 : 0;
+      await c.query("UPDATE promo_submissions SET status=$2,verified_views=$3,reward_coins=$4,reviewed_at=now() WHERE id=$1",
+        [submissionId, approve ? 'approved' : 'rejected', approve ? verifiedViews : 0, reward]);
+      if (reward > 0) {
+        const wallet = await c.query("UPDATE user_stats SET coins=coins+$2,updated_at=now() WHERE user_id=$1 RETURNING coins", [row.rows[0].user_id,reward]);
+        await c.query("INSERT INTO admin_actions (admin_user_id,target_user_id,action,delta,balance_after) VALUES ($1,$2,'promo_reward',$3,$4)",
+          [uid,row.rows[0].user_id,reward,wallet.rows[0].coins]);
+      }
+      return { ok:true,reward };
+    });
+    return send(res, 200, result);
+  }
+
   if (route === 'POST /api/admin/coins') {
     await requireAdmin(uid);
     if (!rateLimit('admin:' + uid, 2, 8)) throw new svc.ApiError(429, 'rate_limited');
@@ -134,6 +162,27 @@ async function api(req: http.IncomingMessage, res: http.ServerResponse, url: URL
   }
 
   switch (route) {
+
+    case 'GET /api/promo/me': {
+      const r = await pool.query("SELECT id,platform,url,claimed_views,verified_views,reward_coins,status,review_note,created_at,reviewed_at FROM promo_submissions WHERE user_id=$1 ORDER BY created_at DESC LIMIT 50",[uid]);
+      return send(res,200,{ submissions:r.rows });
+    }
+    case 'POST /api/promo/submit': {
+      const platform = String(body.platform || '');
+      const urlText = String(body.url || '').trim();
+      const claimedViews = Number(body.claimedViews || 0);
+      if (!['tiktok','youtube','telegram','other'].includes(platform) ||
+          !Number.isSafeInteger(claimedViews) || claimedViews < 0 || claimedViews > 100000000 ||
+          urlText.length > 500 || !/^https:\/\/(www\.)?(tiktok\.com|youtube\.com|youtu\.be|t\.me|telegram\.me)\//i.test(urlText))
+        throw new svc.ApiError(400,'bad_promo_submission');
+      const duplicate = await pool.query("SELECT 1 FROM promo_submissions WHERE url=$1 AND status<>'rejected' LIMIT 1",[urlText]);
+      if (duplicate.rowCount) throw new svc.ApiError(409,'promo_duplicate');
+      const pending = await pool.query("SELECT COUNT(*)::int AS n FROM promo_submissions WHERE user_id=$1 AND status='pending'",[uid]);
+      if (Number(pending.rows[0].n) >= 5) throw new svc.ApiError(429,'promo_pending_limit');
+      const inserted = await pool.query("INSERT INTO promo_submissions(user_id,platform,url,claimed_views) VALUES($1,$2,$3,$4) RETURNING id,platform,url,claimed_views,verified_views,reward_coins,status,created_at",
+        [uid,platform,urlText,claimedViews]);
+      return send(res,201,{ submission:inserted.rows[0] });
+    }
     case 'GET /api/me': return send(res, 200, await svc.getProfile(uid));
     case 'POST /api/shop/buy': return send(res, 200, await svc.buyCosmetic(uid, String(body.itemId || '')));
     case 'POST /api/shop/equip': return send(res, 200, await svc.equipCosmetic(uid, String(body.itemId || '')));
