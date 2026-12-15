@@ -8,17 +8,17 @@ import { ProfilePage } from './pages/ProfilePage';
 import { AchievementsPage } from './pages/AchievementsPage';
 import { ShopPage } from './pages/ShopPage';
 import { AdminPage } from './pages/AdminPage';
-import { PromoPage } from './pages/PromoPage';
+import { BonusPage } from './pages/BonusPage';
 import { api } from './api';
 
-type Tab = 'game' | 'shop' | 'rating' | 'profile' | 'ach' | 'promo' | 'admin';
+type Tab = 'game' | 'shop' | 'rating' | 'profile' | 'ach' | 'bonuses' | 'admin';
 const NAV: { id: Tab; icon: string; label: Key }[] = [
   { id: 'game', icon: '🎮', label: 'navGame' },
   { id: 'shop', icon: '🛒', label: 'navShop' },
   { id: 'rating', icon: '🏆', label: 'navRating' },
   { id: 'profile', icon: '👤', label: 'navProfile' },
   { id: 'ach', icon: '🏅', label: 'navAch' },
-  { id: 'promo', icon: '📢', label: 'navPromo' },
+  { id: 'bonuses', icon: '🎁', label: 'navBonuses' },
 ];
 
 export function App() {
@@ -49,7 +49,7 @@ export function App() {
         {tab === 'rating' && <LeaderboardPage />}
         {tab === 'profile' && <ProfilePage />}
         {tab === 'ach' && <AchievementsPage />}
-        {tab === 'promo' && <PromoPage />}
+        {tab === 'bonuses' && <BonusPage />}
         {tab === 'admin' && isAdmin && <AdminPage />}
       </main>
       <nav className="nav" style={{ gridTemplateColumns: `repeat(${NAV.length + (isAdmin ? 1 : 0)}, minmax(0, 1fr))` }}>
