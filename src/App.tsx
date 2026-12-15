@@ -8,7 +8,6 @@ import { ProfilePage } from './pages/ProfilePage';
 import { AchievementsPage } from './pages/AchievementsPage';
 import { ShopPage } from './pages/ShopPage';
 import { BonusPage } from './pages/BonusPage';
-import { api } from './api';
 
 type Tab = 'game' | 'shop' | 'rating' | 'profile' | 'ach' | 'bonuses';
 const NAV: { id: Tab; icon: string; label: Key }[] = [
