@@ -5,7 +5,7 @@ export type Lang = 'uk' | 'ru' | 'en';
 const uk = {
   canvasHit: 'ВЛУЧИВ!', canvasMiss: 'ПОВЗ!', canvasDash: 'РИВОК!',
   event_knife: 'Ніж події', event_character: 'Персонаж події', event_background: 'Фон події', event_item_d: 'Особливий предмет події.',
-  eventShop: 'МАГАЗИН ПОДІЇ', myItems: 'МОЇ ПРЕДМЕТИ', selected: 'Обрано', wear: 'Одягнути', buy: 'Купити',
+  eventShop: 'МАГАЗИН ПОДІЇ', myItems: 'МОЇ ПРЕДМЕТИ', eventModeShop: 'СПЕЦМАГАЗИН', eventModeOwned: 'МОЇ ПРЕДМЕТИ', selected: 'Обрано', wear: 'Одягнути', buy: 'Купити',
   hits: 'Влучання', streak: 'Серія', misses: 'Промахів', sound: 'Звук', restart: 'Заново', strike: 'Кинути лопату',
   difficulty: 'Складність', easy: 'Легко', normal: 'Нормально', hard: 'Складно', expert: 'Експерт',
   pause: 'Пауза', resume: 'Продовжити', paused: 'ПАУЗА', loading: 'Завантаження…', left: 'Ліворуч', right: 'Праворуч',
@@ -138,7 +138,7 @@ const uk = {
 const ru: typeof uk = {
   canvasHit: 'ПОПАЛ!', canvasMiss: 'МИМО!', canvasDash: 'РЫВОК!',
   event_knife: 'Нож события', event_character: 'Персонаж события', event_background: 'Фон события', event_item_d: 'Особый предмет события.',
-  eventShop: 'МАГАЗИН СОБЫТИЯ', myItems: 'МОИ ПРЕДМЕТЫ', selected: 'Выбрано', wear: 'Надеть', buy: 'Купить',
+  eventShop: 'МАГАЗИН СОБЫТИЯ', myItems: 'МОИ ПРЕДМЕТЫ', eventModeShop: 'СПЕЦМАГАЗИН', eventModeOwned: 'МОИ ПРЕДМЕТЫ', selected: 'Выбрано', wear: 'Надеть', buy: 'Купить',
   hits: 'Попадания', streak: 'Серия', misses: 'Промахов', sound: 'Звук', restart: 'Заново', strike: 'Бросить лопату',
   difficulty: 'Сложность', easy: 'Легко', normal: 'Нормально', hard: 'Сложно', expert: 'Эксперт',
   pause: 'Пауза', resume: 'Продолжить', paused: 'ПАУЗА', loading: 'Загрузка…', left: 'Влево', right: 'Вправо',
