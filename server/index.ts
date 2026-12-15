@@ -103,6 +103,35 @@ async function api(req: http.IncomingMessage, res: http.ServerResponse, url: URL
     return send(res, 200, { ok:true, active:false });
   }
 
+  if (route === 'GET /api/admin/promo-codes') {
+    await requireAdmin(uid);
+    const r = await pool.query("SELECT id,code,reward_coins,max_uses,used_count,expires_at,active,created_at FROM promo_codes ORDER BY created_at DESC LIMIT 100");
+    return send(res,200,{codes:r.rows});
+  }
+
+  if (route === 'POST /api/admin/promo-codes') {
+    await requireAdmin(uid);
+    const code = String(body.code || '').trim().toUpperCase();
+    const reward = Number(body.rewardCoins), maxUses = Number(body.maxUses);
+    const expiresAt = body.expiresAt ? new Date(String(body.expiresAt)) : null;
+    if (!/^[A-Z0-9_-]{3,32}$/.test(code) || !Number.isSafeInteger(reward) || reward < 1 || reward > 1000000 ||
+        !Number.isSafeInteger(maxUses) || maxUses < 1 || maxUses > 1000000 ||
+        (expiresAt && !Number.isFinite(expiresAt.getTime()))) throw new svc.ApiError(400,'bad_promo_code_input');
+    const r = await pool.query("INSERT INTO promo_codes(code,reward_coins,max_uses,expires_at,created_by) VALUES($1,$2,$3,$4,$5) ON CONFLICT(code) DO NOTHING RETURNING id,code,reward_coins,max_uses,used_count,expires_at,active,created_at",
+      [code,reward,maxUses,expiresAt,uid]);
+    if (!r.rowCount) throw new svc.ApiError(409,'promo_code_exists');
+    return send(res,201,{code:r.rows[0]});
+  }
+
+  if (route === 'POST /api/admin/promo-codes/toggle') {
+    await requireAdmin(uid);
+    const id = Number(body.id);
+    if (!Number.isSafeInteger(id) || id <= 0 || typeof body.active !== 'boolean') throw new svc.ApiError(400,'bad_input');
+    const r = await pool.query("UPDATE promo_codes SET active=$2 WHERE id=$1 RETURNING id,active",[id,body.active]);
+    if (!r.rowCount) throw new svc.ApiError(404,'promo_code_not_found');
+    return send(res,200,{ok:true});
+  }
+
   if (route === 'GET /api/admin') {
     await requireAdmin(uid);
     const q = String(url.searchParams.get('q') || '').trim().slice(0, 80);
@@ -179,6 +208,26 @@ async function api(req: http.IncomingMessage, res: http.ServerResponse, url: URL
       'INSERT INTO admin_actions (admin_user_id,target_user_id,action,delta,balance_after) VALUES ($1,$2,$3,$4,$5)',
       [uid, targetId, delta > 0 ? 'coins_add' : 'coins_remove', delta, changed.rows[0].coins]);
     return send(res, 200, { ok: true, coins: changed.rows[0].coins });
+  }
+
+  if (route === 'POST /api/promo/redeem') {
+    const code = String(body.code || '').trim().toUpperCase();
+    if (!/^[A-Z0-9_-]{3,32}$/.test(code)) throw new svc.ApiError(400,'promo_code_invalid');
+    const result = await tx(async (db) => {
+      const found = await db.query("SELECT id,reward_coins,max_uses,used_count,active,expires_at FROM promo_codes WHERE code=$1 FOR UPDATE",[code]);
+      if (!found.rowCount || !found.rows[0].active || (found.rows[0].expires_at && new Date(found.rows[0].expires_at).getTime() <= Date.now()))
+        throw new svc.ApiError(404,'promo_code_invalid');
+      const promo = found.rows[0];
+      if (Number(promo.used_count) >= Number(promo.max_uses)) throw new svc.ApiError(409,'promo_code_exhausted');
+      const previous = await db.query("SELECT 1 FROM promo_code_redemptions WHERE promo_code_id=$1 AND user_id=$2",[promo.id,uid]);
+      if (previous.rowCount) throw new svc.ApiError(409,'promo_code_used');
+      await db.query("INSERT INTO promo_code_redemptions(promo_code_id,user_id,reward_coins) VALUES($1,$2,$3)",[promo.id,uid,promo.reward_coins]);
+      await db.query("UPDATE promo_codes SET used_count=used_count+1 WHERE id=$1",[promo.id]);
+      const wallet = await db.query("UPDATE user_stats SET coins=coins+$2,updated_at=now() WHERE user_id=$1 RETURNING coins",[uid,promo.reward_coins]);
+      if (!wallet.rowCount) throw new svc.ApiError(404,'user_not_found');
+      return {reward:Number(promo.reward_coins),coins:Number(wallet.rows[0].coins)};
+    });
+    return send(res,200,result);
   }
 
   switch (route) {
