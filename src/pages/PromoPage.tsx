@@ -47,7 +47,7 @@ export function PromoPage(){
     </div>}
    </div>
    <label className="muted">{t('promoUrl')}</label><input className="admin-search" value={url} onChange={e=>setUrl(e.target.value)} placeholder="https://..."/>
-   <label className="muted">{t('promoViews')}</label><input className="admin-search" inputMode="numeric" value={views} min="1000" type="number" inputMode="numeric" onChange={e=>setViews(e.target.value.replace(/[^0-9]/g,''))}/>
+   <label className="muted">{t('promoViews')}</label><input className="admin-search" inputMode="numeric" value={views} min="1000" type="number" onChange={e=>setViews(e.target.value.replace(/[^0-9]/g,''))}/>
    <button className="btn wide" disabled={busy||!url.trim()||Number(views)<1000} onClick={()=>void submit()}>{busy?t('promoSending'):t('promoSubmit')}</button>
    {message&&<div className="notice" style={{marginTop:10}}>{message}</div>}
   </div>
