@@ -100,3 +100,16 @@ CREATE TABLE IF NOT EXISTS achievement_rewards (
   paid_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   PRIMARY KEY (user_id, code)
 );
+
+
+-- Admin action history for transparent balance management.
+CREATE TABLE IF NOT EXISTS admin_actions (
+  id BIGSERIAL PRIMARY KEY,
+  admin_user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  target_user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  action TEXT NOT NULL,
+  delta INTEGER NOT NULL,
+  balance_after INTEGER NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS admin_actions_created_idx ON admin_actions (created_at DESC);
