@@ -510,3 +510,40 @@ button:focus-visible,select:focus-visible{outline:2px solid #dafa7b;outline-offs
   .shop-item:active{transform:scale(.985)}
   .nav button:active{transform:scale(.96)}
 }
+
+/* Typography, rhythm and bespoke difficulty picker */
+body{font-size:15px;line-height:1.48;letter-spacing:0}
+h1{font-size:clamp(22px,5vw,28px);line-height:1.16;letter-spacing:-.035em;align-items:center;gap:9px;margin:5px 2px 16px}
+h1:after{flex:none}
+h2{font-size:18px;line-height:1.25;letter-spacing:-.02em;margin:5px 0 8px}
+p{line-height:1.55;margin:7px 0}
+label,.muted,.hint,.stat-k,.nav-label{line-height:1.4}
+.card,.panel{padding:16px}
+.page{gap:13px}
+.page>*+*{margin-top:0}
+.row-between{min-width:0}
+.row-between>*{min-width:0}
+button,.btn,.pill,.shop-action{line-height:1.2;white-space:normal}
+.btn{padding:11px 18px;min-height:46px;border-radius:14px}
+.wallet-card{min-width:0;flex-wrap:wrap;text-align:center;line-height:1.25}
+.wallet-card b{overflow-wrap:anywhere}
+.notice{line-height:1.5}
+.diff{display:block;margin-top:16px}
+.diff>span{display:block;margin:0 3px 8px;font-size:11px;font-weight:900;letter-spacing:.13em;text-transform:uppercase;color:#aab7b2}
+.difficulty-picker{position:relative}
+.difficulty-trigger{width:100%;min-height:58px;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:0 17px;border-radius:16px;background:linear-gradient(120deg,rgba(216,250,104,.055),transparent 55%),#171f22;border:1px solid #52634a;color:#f1f5e9;font-weight:800;text-align:left;box-shadow:inset 0 0 0 1px rgba(216,250,104,.1)}
+.difficulty-trigger>span{min-width:0;overflow-wrap:anywhere}
+.difficulty-trigger svg{flex:none;color:#dafa7b}
+.difficulty-menu{position:absolute;left:0;right:0;bottom:calc(100% + 9px);z-index:30;padding:6px;border-radius:17px;background:#182125;border:1px solid #45564b;box-shadow:0 18px 44px rgba(0,0,0,.55);animation:menu-in .14s ease-out;max-height:min(54vh,340px);overflow:auto}
+.difficulty-option{width:100%;min-height:53px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 13px;border-radius:12px;color:#e9eee7;text-align:left;font-size:15px;font-weight:750}
+.difficulty-option+.difficulty-option{margin-top:3px}
+.difficulty-option.selected{background:rgba(216,250,104,.13);color:#e1ff9a}
+.difficulty-check{width:24px;height:24px;display:grid;place-items:center;flex:none;border-radius:50%;border:1px solid #53645a;color:#dafa7b}
+.difficulty-option.selected .difficulty-check{background:#dafa7b;border-color:#dafa7b;color:#18200f}
+@keyframes menu-in{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+.nav-label{font-size:9px;line-height:1.15;max-width:100%;overflow-wrap:anywhere}
+.nav button{min-width:0;padding:4px 1px}
+.shop-item>b,.ach-title,.lb-name{line-height:1.3;overflow-wrap:anywhere}
+.shop-item>.muted,.ach-desc{line-height:1.4}
+input,textarea{font:inherit;line-height:1.4;padding:12px 13px}
+@media(max-width:380px){.difficulty-trigger{min-height:54px}.nav-label{font-size:8px}.card,.panel{padding:13px}}
