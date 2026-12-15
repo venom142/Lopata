@@ -46,10 +46,15 @@ export async function upsertUser(u: TgUser): Promise<{ id: number; created: bool
 export async function getProfile(userId: number) {
   const r = await pool.query(
     `SELECT u.public_id, u.first_name, u.last_name, u.username, u.photo_url, u.language_code, u.created_at,
-            s.hits, s.misses, s.best_streak, s.rounds_played, s.coins
+            s.hits, s.misses, s.best_streak, s.rounds_played, s.coins, s.play_time_ms
        FROM users u JOIN user_stats s ON s.user_id = u.id WHERE u.id = $1`, [userId]);
   if (!r.rows.length) throw new ApiError(404, 'user_not_found');
   const p = r.rows[0];
+  const activeTime = await pool.query(
+    `SELECT COALESCE(SUM(GREATEST(0,
+       EXTRACT(EPOCH FROM (LEAST(COALESCE(paused_at, now()), last_activity_at + ($2::bigint * interval '1 millisecond')) - started_at)) * 1000
+       - paused_total_ms)), 0)::bigint AS ms
+       FROM rounds WHERE user_id = $1 AND status = 'active'`, [userId, config.roundIdleMs]);
   const ach = await pool.query('SELECT code, unlocked_at FROM achievements WHERE user_id = $1', [userId]);
   const owned = await pool.query('SELECT item_id FROM user_cosmetics WHERE user_id = $1', [userId]);
   const equipped = await pool.query('SELECT category, item_id FROM equipped_cosmetics WHERE user_id = $1', [userId]);
@@ -61,6 +66,7 @@ export async function getProfile(userId: number) {
     stats: {
       hits: p.hits, misses: p.misses, bestStreak: p.best_streak, roundsPlayed: p.rounds_played,
       totalStrikes: total, accuracy: total ? p.hits / total : 0,
+      playTimeMs: Number(p.play_time_ms) + Number(activeTime.rows[0]?.ms ?? 0),
     },
     achievements: ach.rows.map((a) => ({ code: a.code, unlockedAt: a.unlocked_at })),
     coins: Number(p.coins),
@@ -126,9 +132,12 @@ async function awardAchievements(c: PoolClient, userId: number): Promise<string[
 
 /* ------------------------------------------------------------------ rounds */
 
-async function closeRound(c: PoolClient, round: any): Promise<string[]> {
+async function closeRound(c: PoolClient, round: any, endedAt = new Date()): Promise<string[]> {
   if (round.status !== 'active') return [];
-  await c.query(`UPDATE rounds SET status = 'finished', ended_at = now(), paused_at = NULL WHERE id = $1`, [round.id]);
+  const endMs = Math.max(new Date(round.started_at).getTime(), endedAt.getTime());
+  const elapsedMs = Math.max(0, endMs - new Date(round.started_at).getTime() - Number(round.paused_total_ms));
+  await c.query(`UPDATE rounds SET status = 'finished', ended_at = $2, paused_at = NULL WHERE id = $1`, [round.id, endedAt]);
+  await c.query('UPDATE user_stats SET play_time_ms = play_time_ms + $2, updated_at = now() WHERE user_id = $1', [round.user_id, Math.round(elapsedMs)]);
   if (round.strikes >= MIN_STRIKES_FOR_ROUND) {
     await c.query('UPDATE user_stats SET rounds_played = rounds_played + 1, updated_at = now() WHERE user_id = $1', [round.user_id]);
     await awardCoinsWithShovelBonus(c, Number(round.user_id), 10);
@@ -261,7 +270,11 @@ export async function sweepStaleRounds(): Promise<number> {
   for (const row of [...stale.rows, ...paused.rows]) {
     await tx(async (c) => {
       const r = await c.query('SELECT * FROM rounds WHERE id = $1 FOR UPDATE', [row.id]);
-      if (r.rows[0]) { await closeRound(c, r.rows[0]); n++; }
+      if (r.rows[0]) {
+        const round = r.rows[0];
+        const endAt = round.paused_at ? new Date(round.paused_at) : new Date(round.last_activity_at);
+        await closeRound(c, round, endAt); n++;
+      }
     });
   }
   return n;
@@ -284,17 +297,24 @@ export async function leaderboard(userId: number | null, sort: Sort) {
   const r = await pool.query(
     `WITH base AS (
        SELECT u.id, u.public_id, u.first_name, u.last_name, u.username, u.photo_url,
-              s.hits, s.misses, s.best_streak,
-              s.hits::float8 / NULLIF(s.hits + s.misses, 0) AS accuracy
+              s.hits, s.misses, s.best_streak, s.play_time_ms,
+              s.hits::float8 / NULLIF(s.hits + s.misses, 0) AS accuracy,
+              COALESCE(active.ms, 0) AS active_play_time_ms
          FROM user_stats s JOIN users u ON u.id = s.user_id
+         LEFT JOIN LATERAL (
+           SELECT GREATEST(0, EXTRACT(EPOCH FROM (LEAST(COALESCE(rr.paused_at, now()), rr.last_activity_at + ($3::bigint * interval '1 millisecond')) - rr.started_at)) * 1000 - rr.paused_total_ms)::bigint AS ms
+             FROM rounds rr WHERE rr.user_id = s.user_id AND rr.status = 'active'
+            ORDER BY rr.started_at DESC LIMIT 1
+         ) active ON TRUE
         WHERE s.hits + s.misses >= $2),
      ranked AS (
        SELECT base.*, ROW_NUMBER() OVER (ORDER BY ${ORDER[sort]}) AS rank FROM base)
-     SELECT * FROM ranked WHERE rank <= 100 OR id = $1 ORDER BY rank`, [userId, minTotal]);
+     SELECT * FROM ranked WHERE rank <= 100 OR id = $1 ORDER BY rank`, [userId, minTotal, config.roundIdleMs]);
   const map = (x: any) => ({
     rank: Number(x.rank), id: x.public_id, name: [x.first_name, x.last_name].filter(Boolean).join(' ') || x.username || 'Player',
     username: x.username, photoUrl: x.photo_url, hits: x.hits, misses: x.misses, bestStreak: x.best_streak,
-    accuracy: x.accuracy ?? 0, isMe: userId !== null && Number(x.id) === userId,
+    accuracy: x.accuracy ?? 0, playTimeMs: Number(x.play_time_ms) + Number(x.active_play_time_ms ?? 0),
+    isMe: userId !== null && Number(x.id) === userId,
   });
   const rows = r.rows.map(map);
   return {
