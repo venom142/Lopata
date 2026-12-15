@@ -11,6 +11,8 @@ export function ShopPage() {
   const { t } = useT();
   const toast = useToast();
   const [busy, setBusy] = useState<string | null>(null);
+  const [eventActive, setEventActive] = useState(false);
+  useState(() => { api<{active:boolean}>('/api/event').then(r=>setEventActive(r.active)).catch(()=>setEventActive(false)); return 0; });
   if (auth.status === 'loading') return <section className="page"><div className="empty"><div className="spinner" /></div></section>;
   if (auth.status !== 'ok') return <section className="page"><h1>🛒 {t('navShop')}</h1><div className="notice">{t('loginNeeded')}</div></section>;
   const profile = auth.profile;
@@ -27,9 +29,11 @@ export function ShopPage() {
     } finally { setBusy(null); }
   };
   const categories = ['shovel', 'background'] as const;
+  const eventItems = COSMETICS.filter((item) => item.id.startsWith('event_'));
   return <section className="page shop-page">
     <h1>🛒 {t('shopTitle')}</h1>
     <div className="wallet-card">🪙 <b>{profile.coins.toLocaleString()}</b> <span>{t('coins')}</span></div>
+    {eventActive && <section className="shop-section"><h2>🔥 КАБЕЛЬДЖОН АБЮЗ · СПЕЦМАГАЗИН</h2><div className="shop-grid">{eventItems.map(item=>{const owned=profile.ownedCosmetics.includes(item.id);const equipped=profile.equippedCosmetics[item.category]===item.id;return <article className={'shop-item'+(equipped?' equipped':'')} key={item.id}><div className={'shop-preview '+item.id}><span className="background-icon">{item.icon}</span></div><b>{item.icon} {item.id==='event_knife'?'Нож события':item.id==='event_character'?'Персонаж Кабельджон':'Фон события'}</b><span className="shop-bonus">+50% к монетам</span>{equipped?<button className="shop-action selected" disabled>Выбрано</button>:owned?<button className="shop-action" disabled={!!busy} onClick={()=>void act(item.id,'equip')}>Надеть</button>:<button className="shop-action" disabled={!!busy} onClick={()=>void act(item.id,'buy')}>🪙 14 888</button>}</article>})}</div></section>}
     {categories.map((category) => <section className="shop-section" key={category}>
       <h2>{category === 'shovel' ? t('shopShovels') : t('shopBackgrounds')}</h2>
       <div className="shop-grid">
