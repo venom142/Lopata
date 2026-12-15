@@ -207,9 +207,10 @@ function drawShovel(g: CanvasRenderingContext2D, x: number, y: number, skin: str
 }
 
 /* ------------------------------------------------------------------- scene */
-export function drawScene(g: CanvasRenderingContext2D, bg: HTMLCanvasElement, s: Scene) {
+export function drawScene(g: CanvasRenderingContext2D, bg: HTMLCanvasElement, s: Scene, eventImage: HTMLImageElement | null = null) {
   g.clearRect(0, 0, W, H);
   g.drawImage(bg, 0, 0, W, H);
+  if (eventImage) { g.save(); g.globalAlpha = 0.72; g.drawImage(eventImage, 0, 0, W, H); g.globalAlpha = 1; g.restore(); }
   // clouds
   for (const c of CLOUDS) cloud(g, ((c.x + s.gt * c.v) % (W + 120)) - 60, c.y, c.s);
 
@@ -237,6 +238,7 @@ export function drawScene(g: CanvasRenderingContext2D, bg: HTMLCanvasElement, s:
   g.restore();
 
   drawTarget(g, s.target, s.characterSkin);
+  if (eventImage) { const tx=s.target.x*W; g.save(); g.beginPath(); g.ellipse(tx,FEET_Y-25,22,25,0,0,Math.PI*2); g.clip(); g.drawImage(eventImage,tx-22,FEET_Y-50,44,50); g.restore(); }
   drawShovel(g, sx, s.bladeY, s.shovelSkin);
   g.restore();
 
