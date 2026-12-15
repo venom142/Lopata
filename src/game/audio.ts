@@ -48,3 +48,14 @@ export const sfx = {
   pause() { if (enabled) tone('square', 330, 250, 0.07, 0.06); },
   achievement() { if (!enabled) return; [660, 880, 1320].forEach((f, i) => tone('triangle', f, f * 1.01, 0.22, 0.2, i * 0.09)); },
 };
+
+
+let eventHitAudio: HTMLAudioElement | null = null;
+export function playEventHit() {
+  if (!enabled) return;
+  try {
+    if (!eventHitAudio) { eventHitAudio = new Audio('/goldaaa.mp3'); eventHitAudio.preload = 'auto'; }
+    eventHitAudio.currentTime = 0;
+    void eventHitAudio.play().catch(() => {});
+  } catch { /* browser audio may be unavailable */ }
+}
