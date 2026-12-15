@@ -45,7 +45,7 @@ export async function upsertUser(u: TgUser): Promise<{ id: number; created: bool
 
 export async function getProfile(userId: number) {
   const r = await pool.query(
-    `SELECT u.public_id, u.first_name, u.last_name, u.username, u.photo_url, u.language_code, u.created_at,
+    `SELECT u.public_id, u.referral_code, u.first_name, u.last_name, u.username, u.photo_url, u.language_code, u.created_at,
             s.hits, s.misses, s.best_streak, s.rounds_played, s.coins, s.play_time_ms
        FROM users u JOIN user_stats s ON s.user_id = u.id WHERE u.id = $1`, [userId]);
   if (!r.rows.length) throw new ApiError(404, 'user_not_found');
@@ -61,6 +61,7 @@ export async function getProfile(userId: number) {
   const total = p.hits + p.misses;
   return {
     id: p.public_id,
+    referralCode: p.referral_code,
     firstName: p.first_name, lastName: p.last_name, username: p.username, photoUrl: p.photo_url,
     language: p.language_code, registeredAt: p.created_at,
     stats: {
@@ -92,7 +93,9 @@ async function cosmeticCoinMultiplier(c: PoolClient, userId: number): Promise<nu
   const background = COSMETICS.find((x) => x.id === backgroundId);
   const characterId = (await c.query("SELECT item_id FROM equipped_cosmetics WHERE user_id=$1 AND category='character'", [userId])).rows[0]?.item_id ?? 'char_basic';
   const character = COSMETICS.find((x) => x.id === characterId);
-  return 1 + ((shovel?.bonusPercent ?? 0) + (background?.bonusPercent ?? 0) + (character?.bonusPercent ?? 0)) / 100;
+  const event = await c.query("SELECT 1 FROM admin_events WHERE id=1 AND event_key='double_coins' AND ends_at>now()");
+  const cosmetic = 1 + ((shovel?.bonusPercent ?? 0) + (background?.bonusPercent ?? 0) + (character?.bonusPercent ?? 0)) / 100;
+  return cosmetic * (event.rowCount ? 2 : 1);
 }
 
 /** Apply the equipped shovel bonus without losing fractional coins on small rewards. */
