@@ -131,7 +131,7 @@ function handleUpdate(u: any, url: string) {
   if(/^\/admin(@\w+)?(?:\s|$)/i.test(m.text)){if(!adminOnly(m.from?.id))return void adminSend(m.chat.id,'⛔ Нет доступа.');void adminHome(m.chat.id);return;}
   if(/^\/(find|add|remove|event|boost|stop|promo|toggle|delpromo|review|reject|promolist)(@\w+)?(?:\s|$)/i.test(m.text)){void adminCommand(m);return;}
   if(!/^\/start(@\w+)?(\s|$)/.test(m.text))return;
-  const lang=m.from?.language_code==='ru'||m.from?.language_code==='be'?'ru':'uk';const keyboard:any[][]=[[{text:TEXT[lang].play,web_app:{url}}]];if(adminOnly(m.from?.id))keyboard.push([{text:'🛡️ АДМИН-ПАНЕЛЬ',callback_data:'adm:home'}]);
+  const lang=m.from?.language_code==='ru'||m.from?.language_code==='be'?'ru':'uk';const startPayload=String(m.text).match(/^\/start(?:@\w+)?\s+ref_([A-Z0-9]{6,12})/i)?.[1]?.toUpperCase();const playUrl=startPayload?url+'?ref='+encodeURIComponent(startPayload):url;const keyboard:any[][]=[[{text:TEXT[lang].play,web_app:{url:playUrl}}]];if(adminOnly(m.from?.id))keyboard.push([{text:'🛡️ АДМИН-ПАНЕЛЬ',callback_data:'adm:home'}]);
   tg('sendMessage',{chat_id:m.chat.id,text:TEXT[lang].hello,reply_markup:{inline_keyboard:keyboard}}).catch(e=>console.error('[bot] sendMessage',e.message));
 }
 
