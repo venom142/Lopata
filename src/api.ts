@@ -1,6 +1,6 @@
 export interface Stats { hits: number; misses: number; bestStreak: number; roundsPlayed: number; totalStrikes: number; accuracy: number; playTimeMs: number }
 export interface Profile {
-  id: string; firstName: string; lastName: string | null; username: string | null; photoUrl: string | null;
+  id: string; referralCode?: string; firstName: string; lastName: string | null; username: string | null; photoUrl: string | null;
   language: string | null; registeredAt: string; stats: Stats; achievements: { code: string; unlockedAt: string }[];
   coins: number; ownedCosmetics: string[]; equippedCosmetics: { shovel: string; character: string; background: string };
 }
