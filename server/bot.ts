@@ -101,7 +101,7 @@ const adminMenu = {inline_keyboard:[[{text:'📊 Статистика',callback_
 const backMenu = {inline_keyboard:[[{text:'⬅️ В меню',callback_data:'adm:home'}]]};
 async function adminSend(chat:number,text:string,markup?:unknown){return tg('sendMessage',{chat_id:chat,text,...(markup?{reply_markup:markup}:{})});}
 async function adminEdit(chat:number,msg:number,text:string,markup:unknown=backMenu){return tg('editMessageText',{chat_id:chat,message_id:msg,text,reply_markup:markup});}
-async function adminUid(id:string){const r=await pool.query("INSERT INTO users(telegram_id,public_id) VALUES($1,'SC-'||upper(substr(md5($1::text||clock_timestamp()::text),1,6))) ON CONFLICT(telegram_id) DO UPDATE SET last_seen_at=now() RETURNING id",[id]);const uid=Number(r.rows[0].id);await pool.query('INSERT INTO user_stats(user_id) VALUES($1) ON CONFLICT(user_id) DO NOTHING',[uid]);return uid;}
+async function adminUid(id:string){const r=await pool.query("INSERT INTO users(telegram_id,public_id) VALUES($1,'SC-'||upper(substr(md5($2::text||clock_timestamp()::text),1,6))) ON CONFLICT(telegram_id) DO UPDATE SET last_seen_at=now() RETURNING id",[id,id]);const uid=Number(r.rows[0].id);await pool.query('INSERT INTO user_stats(user_id) VALUES($1) ON CONFLICT(user_id) DO NOTHING',[uid]);return uid;}
 async function adminHome(chat:number,msg?:number){const t='🛡️ LOPATA CHALLENGE — АДМИН-ПАНЕЛЬ\n\nВыбери раздел. Управление прямо в Telegram.';return msg?adminEdit(chat,msg,t,adminMenu):adminSend(chat,t,adminMenu);}
 async function approveAd(chat:number,sid:number,views:number,adminId:string){
   if(!Number.isSafeInteger(sid)||sid<1||!Number.isSafeInteger(views)||views<1000||views>100000000)return adminSend(chat,'⚠️ Введи целое число от 1000 до 100 000 000.');
