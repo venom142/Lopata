@@ -57,6 +57,7 @@ export class GameEngine {
   private base = performance.now();
   private pausedAt: number | null = null;
   private lastGt = 0;
+  private lastFrameAt = 0;
   private lastMode: Mode = 'pause';
 
   private shovelX = SHOVEL_START;
@@ -102,7 +103,9 @@ export class GameEngine {
     const r = this.canvas.getBoundingClientRect();
     // Keep Android's GPU/memory load lower; iOS and desktop retain a sharper 2x canvas.
     const root = document.documentElement;
-    const dprLimit = root.classList.contains('platform-android') ? 1.5 : 2;
+    const isAndroid = root.classList.contains('platform-android');
+    // A slightly smaller backing buffer reduces fill-rate and memory pressure on Android GPUs.
+    const dprLimit = isAndroid ? 1.25 : 2;
     const dpr = Math.min(window.devicePixelRatio || 1, dprLimit);
     const w = Math.max(2, Math.round(r.width * dpr)), h = Math.max(2, Math.round(r.height * dpr));
     const changed = this.canvas.width !== w || this.canvas.height !== h;
@@ -231,13 +234,15 @@ export class GameEngine {
       this.stunUntil = p.impactT + 600;
       this.text(gx, 120, this.hooks.translate('canvasHit'), '#ffd23f', 21);
       const cols = ['#ff5d73', '#ffd23f', '#5be37d', '#ffffff', '#ff9f43', '#4fc3f7'];
-      for (let i = 0; i < 26; i++) this.spawn(gx, FEET_Y - 4, (Math.random() - 0.5) * 0.28, -0.05 - Math.random() * 0.2, cols[i % cols.length], 2 + Math.random() * 2, 600 + Math.random() * 300, 0.0006);
+      const particleCount = document.documentElement.classList.contains('platform-android') ? 16 : 26;
+      for (let i = 0; i < particleCount; i++) this.spawn(gx, FEET_Y - 4, (Math.random() - 0.5) * 0.28, -0.05 - Math.random() * 0.2, cols[i % cols.length], 2 + Math.random() * 2, 600 + Math.random() * 300, 0.0006);
     } else {
       sfx.miss(); haptic('miss');
       this.flash = { color: 'rgba(120,120,120,0.35)', until: p.impactT + 260 };
       this.text(gx, 124, this.hooks.translate('canvasMiss'), '#ff6b81', 19);
       this.decals.push({ x: gx / W, age: 0, life: 3200, kind: 'hole' });
-      for (let i = 0; i < 14; i++) this.spawn(gx, FEET_Y, (Math.random() - 0.5) * 0.2, -0.04 - Math.random() * 0.14, i % 3 ? '#7a4a28' : '#a8794f', 1.6 + Math.random() * 2.2, 500 + Math.random() * 300, 0.0006);
+      const particleCount = document.documentElement.classList.contains('platform-android') ? 8 : 14;
+      for (let i = 0; i < particleCount; i++) this.spawn(gx, FEET_Y, (Math.random() - 0.5) * 0.2, -0.04 - Math.random() * 0.14, i % 3 ? '#7a4a28' : '#a8794f', 1.6 + Math.random() * 2.2, 500 + Math.random() * 300, 0.0006);
     }
     this.settle(p);
   }
@@ -275,6 +280,14 @@ export class GameEngine {
     this.raf = requestAnimationFrame(this.frame);
     if (!this.backend || !this.path) { if (this.dirty || this.phase === 'loading') { this.drawLoading(); } return; }
     if (this.paused && !this.dirty) return; // frozen scene: nothing to redraw
+
+    // Cap Android rendering to 45 FPS. The simulation still uses elapsed game time,
+    // so hit timing and server synchronization are unchanged.
+    const isAndroid = document.documentElement.classList.contains('platform-android');
+    const now = performance.now();
+    const frameInterval = isAndroid ? 1000 / 45 : 0;
+    if (frameInterval && now - this.lastFrameAt < frameInterval) return;
+    this.lastFrameAt = now;
     this.dirty = false;
 
     const gt = this.gt();
