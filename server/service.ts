@@ -352,6 +352,7 @@ export async function leaderboard(userId: number | null, sort: Sort) {
     rank: Number(x.rank), id: x.public_id, name: [x.first_name, x.last_name].filter(Boolean).join(' ') || x.username || 'Player',
     username: x.username, photoUrl: x.photo_url, hits: x.hits, misses: x.misses, bestStreak: x.best_streak,
     accuracy: x.accuracy ?? 0, playTimeMs: Number(x.play_time_ms) + Number(x.active_play_time_ms ?? 0),
+    elo: Number(x.elo), wins: Number(x.wins), losses: Number(x.losses), draws: Number(x.draws), matchesPlayed: Number(x.matches_played),
     isMe: userId !== null && Number(x.id) === userId,
   });
   const rows = r.rows.map(map);
