@@ -478,8 +478,15 @@ export async function pvpMatchState(userId: number, matchId: string) {
     if(!r.rowCount) throw new ApiError(404,'pvp_match_not_found');
     const m=await pvpFinishIfDue(db,matchId);
     const one=Number(m.player1_id)===userId;
+    const opponentId=one?Number(m.player2_id):Number(m.player1_id);
+    const opponent=(await db.query(
+      `SELECT u.first_name,u.last_name,u.username,u.photo_url,COALESCE(ps.elo,1000)::int AS elo
+         FROM users u LEFT JOIN pvp_stats ps ON ps.user_id=u.id WHERE u.id=$1`,[opponentId]
+    )).rows[0];
+    const opponentName=[opponent?.first_name,opponent?.last_name].filter(Boolean).join(' ')||opponent?.username||'Игрок';
     return {matchId:m.id,status:m.status,startedAt:m.started_at,endsAt:m.ends_at,overtimeRounds:Number(m.overtime_rounds),
       myHits:Number(one?m.hits1:m.hits2),opponentHits:Number(one?m.hits2:m.hits1),
+      opponent:{name:opponentName,username:opponent?.username||null,photoUrl:opponent?.photo_url||null,elo:Number(opponent?.elo||1000)},
       myEloDelta: m.status==='finished'?Number(one?m.elo_delta1:m.elo_delta2):null,
       result:m.status==='finished'?(Number(m.winner_id)===userId?'win':'loss'):null};
   });
