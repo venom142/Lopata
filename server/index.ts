@@ -65,6 +65,14 @@ async function api(req: http.IncomingMessage, res: http.ServerResponse, url: URL
     await pool.query('SELECT 1');
     return send(res, 200, { ok: true });
   }
+
+  // Public live-player counter: count distinct players with a fresh, unpaused game session.
+  if (route === 'GET /api/online') {
+    const r = await pool.query(
+      "SELECT COUNT(DISTINCT user_id)::int AS count FROM rounds WHERE status='active' AND paused_at IS NULL AND last_activity_at > now() - interval '20 seconds'"
+    );
+    return send(res, 200, { count: Number(r.rows[0]?.count || 0) });
+  }
   const body = req.method === 'POST' ? await readJson(req) : {};
 
   if (route === 'POST /api/auth') {
