@@ -59,6 +59,30 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
 
 
+  // Global app-presence heartbeat: independent of selected tab and game pause state.
+  // A hidden app stops sending presence; returning to the app refreshes it immediately.
+  useEffect(() => {
+    if (auth.status !== 'ok') return;
+    let alive = true;
+    let sending = false;
+    const ping = async () => {
+      if (!alive || document.visibilityState === 'hidden' || sending) return;
+      sending = true;
+      try { await api('/api/presence'); } catch { /* transient network errors expire naturally */ }
+      finally { sending = false; }
+    };
+    void ping();
+    const timer = window.setInterval(() => { void ping(); }, 5000);
+    document.addEventListener('visibilitychange', ping);
+    window.addEventListener('focus', ping);
+    return () => {
+      alive = false;
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', ping);
+      window.removeEventListener('focus', ping);
+    };
+  }, [auth.status]);
+
   // Keep the shared player profile fresh while the Mini App stays open.
   // This updates the wallet, stats, achievements and equipped cosmetics without tab changes.
   useEffect(() => {
