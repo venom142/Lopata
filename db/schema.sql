@@ -156,8 +156,10 @@ CREATE TABLE IF NOT EXISTS promo_codes (
   expires_at TIMESTAMPTZ,
   active BOOLEAN NOT NULL DEFAULT TRUE,
   created_by BIGINT NOT NULL REFERENCES users(id),
-  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  telegram_message_id BIGINT
 );
+ALTER TABLE promo_codes ADD COLUMN IF NOT EXISTS telegram_message_id BIGINT;
 CREATE TABLE IF NOT EXISTS promo_code_redemptions (
   promo_code_id BIGINT NOT NULL REFERENCES promo_codes(id) ON DELETE CASCADE,
   user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
