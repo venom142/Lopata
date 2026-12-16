@@ -84,7 +84,7 @@ export function LeaderboardPage() {
           {me ? (
             <>
               <b className="me-rank">#{me.rank}</b>
-              <span className="me-sub">{t('hits')} {me.hits} · {t('streak')} {me.bestStreak} · {pct(me.accuracy)} · ⏱ {formatPlayTime(me.playTimeMs,t)}</span>
+              <span className="me-sub">{sort === 'pvp' ? `⚔️ ${me.wins} побед · ${me.matchesPlayed} матчей` : `${t('hits')} ${me.hits} · ${t('streak')} ${me.bestStreak} · ${pct(me.accuracy)} · ⏱ ${formatPlayTime(me.playTimeMs,t)}`}</span>
               {!meInList && <b className="me-score">{metric(me, sort)}</b>}
             </>
           ) : <span className="me-sub">{t('notRanked')}</span>}
