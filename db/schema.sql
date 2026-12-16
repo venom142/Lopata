@@ -215,3 +215,30 @@ CREATE TABLE IF NOT EXISTS pvp_stats (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS pvp_stats_elo_idx ON pvp_stats (elo DESC, wins DESC, matches_played ASC);
+
+
+-- PVP Arena matchmaking and server-authoritative duel state.
+CREATE TABLE IF NOT EXISTS pvp_matches (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  player1_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  player2_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active','finished','cancelled')),
+  started_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  ends_at TIMESTAMPTZ NOT NULL DEFAULT now() + interval '90 seconds',
+  overtime_rounds INTEGER NOT NULL DEFAULT 0 CHECK (overtime_rounds >= 0),
+  hits1 INTEGER NOT NULL DEFAULT 0 CHECK (hits1 >= 0),
+  hits2 INTEGER NOT NULL DEFAULT 0 CHECK (hits2 >= 0),
+  last_hit1_at TIMESTAMPTZ,
+  last_hit2_at TIMESTAMPTZ,
+  winner_id BIGINT REFERENCES users(id),
+  elo_delta1 INTEGER,
+  elo_delta2 INTEGER,
+  finished_at TIMESTAMPTZ,
+  CHECK (player1_id <> player2_id)
+);
+CREATE INDEX IF NOT EXISTS pvp_matches_players_idx ON pvp_matches(player1_id, player2_id, started_at DESC);
+CREATE TABLE IF NOT EXISTS pvp_queue (
+  user_id BIGINT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  joined_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS pvp_queue_joined_idx ON pvp_queue(joined_at ASC);
