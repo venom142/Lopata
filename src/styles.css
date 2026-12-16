@@ -616,3 +616,16 @@ main{padding-left:18px;padding-right:18px}
 .daily-claim{margin-top:14px!important;min-height:58px!important}
 .daily-claim+.muted{margin-top:14px!important;padding:0 5px}
 .daily-claim~.notice{margin-top:14px!important}
+
+
+/* PVP Arena — separate competitive profile card */
+.pvp-profile-card{position:relative;overflow:hidden;padding:18px;border-radius:21px;background:radial-gradient(ellipse at 92% 0,rgba(216,250,104,.16),transparent 48%),linear-gradient(135deg,#1c2928,#12191c 68%);border:1px solid rgba(216,250,104,.32);box-shadow:0 14px 32px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.05)}
+.pvp-profile-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.pvp-eyebrow{font-size:10px;font-weight:950;letter-spacing:.2em;color:#dafa7b}
+.pvp-rank{margin-top:7px;font-size:15px;font-weight:950;letter-spacing:.06em;color:#f0f4e8}
+.pvp-elo{display:flex;align-items:baseline;gap:5px;color:#e5ff9a}.pvp-elo strong{font-size:35px;line-height:1;font-weight:1000;letter-spacing:-.05em;font-variant-numeric:tabular-nums}.pvp-elo span{font-size:11px;font-weight:950;letter-spacing:.12em;color:#a8bd82}
+.pvp-profile-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:18px}
+.pvp-profile-grid>div{display:grid;gap:3px;padding:11px 6px;border-radius:13px;text-align:center;background:rgba(4,10,11,.3);border:1px solid rgba(220,245,190,.08)}
+.pvp-profile-grid b{font-size:21px;font-weight:950;color:#f2f5eb;font-variant-numeric:tabular-nums}.pvp-profile-grid span{font-size:9px;font-weight:900;letter-spacing:.08em;color:#91a19b}
+.pvp-profile-bottom{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-top:13px;padding-top:12px;border-top:1px solid rgba(220,245,190,.12);font-size:11px;color:#9caeaa}.pvp-profile-bottom b{color:#e7f5d5;font-variant-numeric:tabular-nums}
+@media(max-width:360px){.pvp-profile-card{padding:15px}.pvp-elo strong{font-size:30px}.pvp-profile-bottom{font-size:10px;gap:6px}}
