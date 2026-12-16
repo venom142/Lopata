@@ -145,9 +145,10 @@ export async function notifyAdResult(userId:number, approved:boolean, views:numb
 function handleUpdate(u: any, url: string) {
   if(u.callback_query){const q=u.callback_query;if(!adminOnly(q.from?.id)){void tg('answerCallbackQuery',{callback_query_id:q.id,text:'Нет доступа',show_alert:true}).catch(()=>{});return;}void tg('answerCallbackQuery',{callback_query_id:q.id}).catch(()=>{});void adminCallback(q).catch(e=>console.error('[bot] callback',e.message));return;}
   const m=u.message;if(!m?.text)return;
-  if(adminOnly(m.from?.id)&&m.reply_to_message?.text?.startsWith('➕ СОЗДАНИЕ ПРОМОКОДА')){void handlePromoCreateReply(m).catch(e=>{console.error('[bot] promo create',e.message);void adminSend(m.chat.id,'⚠️ Не удалось создать промокод.');});return;}\n  if(adminOnly(m.from?.id)&&m.reply_to_message?.text&&m.reply_to_message.text.startsWith('✏️ Введите точное количество просмотров для заявки #')){
-    const match=m.reply_to_message.text.match(/заявки #(\\d+)/);const sid=Number(match?.[1]);const raw=String(m.text).replace(/[\\s,._]/g,'');
-    if(!/^\\d+$/.test(raw)){void adminSend(m.chat.id,'⚠️ Отправь только целое число, например 14825.');return;}
+  if(adminOnly(m.from?.id)&&m.reply_to_message?.text?.startsWith('➕ СОЗДАНИЕ ПРОМОКОДА')){void handlePromoCreateReply(m).catch(e=>{console.error('[bot] promo create',e.message);void adminSend(m.chat.id,'⚠️ Не удалось создать промокод.');});return;}
+  if(adminOnly(m.from?.id)&&m.reply_to_message?.text&&m.reply_to_message.text.startsWith('✏️ Введите точное количество просмотров для заявки #')){
+    const match=m.reply_to_message.text.match(/заявки #(\d+)/);const sid=Number(match?.[1]);const raw=String(m.text).replace(/[\s,._]/g,'');
+    if(!/^[0-9]+$/.test(raw)){void adminSend(m.chat.id,'⚠️ Отправь только целое число, например 14825.');return;}
     void approveAd(m.chat.id,sid,Number(raw),String(m.from.id)).catch(e=>adminSend(m.chat.id,'⚠️ '+String(e.message||'Ошибка').slice(0,200)));return;
   }
   if(/^\/admin(@\w+)?(?:\s|$)/i.test(m.text)){if(!adminOnly(m.from?.id))return void adminSend(m.chat.id,'⛔ Нет доступа.');void adminHome(m.chat.id);return;}
