@@ -11,6 +11,7 @@ export interface Profile {
 export interface LbRow {
   rank: number; id: string; name: string; username: string | null; photoUrl: string | null;
   hits: number; misses: number; bestStreak: number; accuracy: number; playTimeMs: number; isMe: boolean;
+  elo: number; wins: number; losses: number; draws: number; matchesPlayed: number;
 }
 export interface Leaderboard { sort: string; minStrikesForAccuracy: number; top: LbRow[]; me: LbRow | null }
 export interface StrikeResp {
