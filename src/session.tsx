@@ -68,7 +68,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     const ping = async () => {
       if (!alive || document.visibilityState === 'hidden' || sending) return;
       sending = true;
-      try { await api('/api/presence'); } catch { /* transient network errors expire naturally */ }
+      try { await api('/api/presence', {}); } catch { /* transient network errors expire naturally */ }
       finally { sending = false; }
     };
     void ping();
