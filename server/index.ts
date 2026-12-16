@@ -342,12 +342,24 @@ async function api(req: http.IncomingMessage, res: http.ServerResponse, url: URL
     case 'GET /api/me': return send(res, 200, await svc.getProfile(uid));
     case 'POST /api/shop/buy': return send(res, 200, await svc.buyCosmetic(uid, String(body.itemId || '')));
     case 'POST /api/shop/equip': return send(res, 200, await svc.equipCosmetic(uid, String(body.itemId || '')));
-    case 'POST /api/round/start': return send(res, 200, await svc.startRound(uid, body.difficulty));
-    case 'POST /api/round/strike': return send(res, 200, await svc.strike(uid, body));
-    case 'POST /api/round/heartbeat': return send(res, 200, await svc.heartbeatRound(uid, String(body.roundId || '')));
-    case 'POST /api/round/pause': return send(res, 200, await svc.setPaused(uid, body.roundId, true));
-    case 'POST /api/round/resume': return send(res, 200, await svc.setPaused(uid, body.roundId, false));
-    case 'POST /api/round/finish': return send(res, 200, await svc.finishRound(uid, body.roundId));
+    // Anti-cheat: throttle game actions independently from general API traffic.
+    // Legitimate expert throws need roughly 0.7s between strikes; this leaves a safe margin.
+    case 'POST /api/round/start':
+      if (!rateLimit('round-start:' + uid, 0.2, 2)) throw new svc.ApiError(429, 'round_start_rate_limited');
+      return send(res, 200, await svc.startRound(uid, body.difficulty));
+    case 'POST /api/round/strike':
+      if (!rateLimit('round-strike:' + uid, 2, 5)) throw new svc.ApiError(429, 'strike_rate_limited');
+      return send(res, 200, await svc.strike(uid, body));
+    case 'POST /api/round/heartbeat':
+      if (!rateLimit('round-heartbeat:' + uid, 0.5, 4)) throw new svc.ApiError(429, 'heartbeat_rate_limited');
+      return send(res, 200, await svc.heartbeatRound(uid, String(body.roundId || '')));
+    case 'POST /api/round/pause':
+    case 'POST /api/round/resume':
+      if (!rateLimit('round-pause:' + uid, 0.5, 4)) throw new svc.ApiError(429, 'pause_rate_limited');
+      return send(res, 200, await svc.setPaused(uid, body.roundId, route.endsWith('/pause')));
+    case 'POST /api/round/finish':
+      if (!rateLimit('round-finish:' + uid, 0.5, 3)) throw new svc.ApiError(429, 'finish_rate_limited');
+      return send(res, 200, await svc.finishRound(uid, body.roundId));
   }
   throw new svc.ApiError(404, 'not_found');
 }
