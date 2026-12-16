@@ -391,11 +391,33 @@ h2{font-size:17px;font-weight:850;letter-spacing:-.025em}
 .card{border-radius:20px;padding:16px}
 .panel{border-radius:24px;padding:13px}
 .game{display:flex;flex-direction:column;gap:12px}
-.game:before{
-  content:"LOPATA  /  CHALLENGE";
-  display:block;color:#dafa7b;font-size:11px;font-weight:950;letter-spacing:.24em;
-  padding:3px 5px 1px;text-shadow:0 0 18px rgba(216,250,104,.18)
+.game:before{content:none}
+.game-topline{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  min-height:42px;padding:0 3px 1px;
 }
+.game-brand{
+  color:#dafa7b;font-size:11px;font-weight:950;letter-spacing:.22em;
+  white-space:nowrap;text-shadow:0 0 18px rgba(216,250,104,.18);
+}
+.game-brand i{font-style:normal;color:#82934f;margin:0 2px}
+.game-online{
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  min-height:34px;padding:0 12px;border-radius:999px;
+  color:#eaffb6;font-size:11px;font-weight:800;letter-spacing:.015em;
+  white-space:nowrap;font-variant-numeric:tabular-nums;
+  background:linear-gradient(135deg,rgba(190,239,91,.16),rgba(94,132,49,.12));
+  border:1px solid rgba(199,242,111,.34);
+  box-shadow:0 0 18px rgba(180,230,75,.09),inset 0 1px 0 rgba(255,255,255,.06);
+}
+.game-online b{font-size:14px;color:#e5ff9c;font-weight:950;min-width:12px;text-align:right}
+.online-dot{
+  width:7px;height:7px;flex:none;border-radius:50%;background:#b9f45e;
+  box-shadow:0 0 0 3px rgba(185,244,94,.13),0 0 10px rgba(185,244,94,.75);
+  animation:onlinePulse 1.6s ease-in-out infinite;
+}
+@keyframes onlinePulse{50%{opacity:.55;box-shadow:0 0 0 5px rgba(185,244,94,.04),0 0 5px rgba(185,244,94,.35)}}
+@media(max-width:370px){.game-topline{gap:6px}.game-brand{font-size:9px;letter-spacing:.16em}.game-online{gap:5px;padding:0 9px;font-size:10px}.game-online b{font-size:13px}}
 .hud{
   justify-content:space-between;gap:7px;padding:4px 3px 12px;
   color:#aebabb;font-size:12px;text-transform:uppercase;letter-spacing:.08em
