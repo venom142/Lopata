@@ -315,34 +315,39 @@ export async function sweepStaleRounds(): Promise<number> {
 
 /* ------------------------------------------------------------- leaderboard */
 
-export type Sort = 'hits' | 'streak' | 'accuracy';
+export type Sort = 'hits' | 'streak' | 'accuracy' | 'pvp';
 export const MIN_STRIKES_FOR_ACCURACY = 20;
 
 const ORDER: Record<Sort, string> = {
   hits: 'hits DESC, best_streak DESC, id ASC',
   streak: 'best_streak DESC, hits DESC, id ASC',
   accuracy: 'accuracy DESC, hits DESC, id ASC',
+  pvp: 'elo DESC, wins DESC, matches_played DESC, id ASC',
 };
 
 export async function leaderboard(userId: number | null, sort: Sort) {
   if (!ORDER[sort]) throw new ApiError(400, 'bad_sort');
-  const minTotal = sort === 'accuracy' ? MIN_STRIKES_FOR_ACCURACY : 1;
+  const minTotal = sort === 'accuracy' ? MIN_STRIKES_FOR_ACCURACY : sort === 'pvp' ? 0 : 1;
   const r = await pool.query(
     `WITH base AS (
        SELECT u.id, u.public_id, u.first_name, u.last_name, u.username, u.photo_url,
               s.hits, s.misses, s.best_streak, s.play_time_ms,
+              COALESCE(ps.elo,1000)::int AS elo, COALESCE(ps.wins,0)::int AS wins,
+              COALESCE(ps.losses,0)::int AS losses, COALESCE(ps.draws,0)::int AS draws,
+              COALESCE(ps.matches_played,0)::int AS matches_played,
               s.hits::float8 / NULLIF(s.hits + s.misses, 0) AS accuracy,
               COALESCE(active.ms, 0) AS active_play_time_ms
          FROM user_stats s JOIN users u ON u.id = s.user_id
+         LEFT JOIN pvp_stats ps ON ps.user_id = u.id
          LEFT JOIN LATERAL (
            SELECT GREATEST(0, EXTRACT(EPOCH FROM (COALESCE(rr.paused_at, rr.last_activity_at) - rr.started_at)) * 1000 - rr.paused_total_ms)::bigint AS ms
              FROM rounds rr WHERE rr.user_id = s.user_id AND rr.status = 'active'
             ORDER BY rr.started_at DESC LIMIT 1
          ) active ON TRUE
-        WHERE s.hits + s.misses >= $2),
+        WHERE s.hits + s.misses >= $2 AND ($3::boolean = false OR COALESCE(ps.matches_played,0) > 0)),
      ranked AS (
        SELECT base.*, ROW_NUMBER() OVER (ORDER BY ${ORDER[sort]}) AS rank FROM base)
-     SELECT * FROM ranked WHERE rank <= 100 OR id = $1 ORDER BY rank`, [userId, minTotal]);
+     SELECT * FROM ranked WHERE rank <= 100 OR id = $1 ORDER BY rank`, [userId, minTotal, sort === 'pvp']);
   const map = (x: any) => ({
     rank: Number(x.rank), id: x.public_id, name: [x.first_name, x.last_name].filter(Boolean).join(' ') || x.username || 'Player',
     username: x.username, photoUrl: x.photo_url, hits: x.hits, misses: x.misses, bestStreak: x.best_streak,
