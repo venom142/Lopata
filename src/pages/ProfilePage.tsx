@@ -87,16 +87,16 @@ export function ProfilePage() {
           <div><b>🎮 {t('fpsTitle')}</b><div className="hint">{t('fpsDescription')}</div></div>
           <button
             type="button"
-            aria-label="Выбрать частоту кадров"
+            aria-label={t('fpsTitle')}
             aria-expanded={fpsMenuOpen}
             onClick={() => setFpsMenuOpen((open) => !open)}
             style={{ minWidth: 116, padding: '10px 13px', borderRadius: 12, border: '1px solid rgba(190,220,75,.38)', background: 'rgba(190,220,75,.10)', color: 'var(--text, #f4f5ed)', fontWeight: 800, fontSize: 14 }}
           >
-            {renderFps === '0' ? 'АВТО' : renderFps + ' FPS'} <span style={{ marginLeft: 5, color: 'var(--accent, #c6e34b)' }}>{fpsMenuOpen ? '▴' : '▾'}</span>
+            {renderFps === '0' ? t('fpsAuto') : renderFps + ' FPS'} <span style={{ marginLeft: 5, color: 'var(--accent, #c6e34b)' }}>{fpsMenuOpen ? '▴' : '▾'}</span>
           </button>
         </div>
         {fpsMenuOpen && (
-          <div role="group" aria-label="Частота кадров" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginTop: 14 }}>
+          <div role="group" aria-label={t('fpsTitle')} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginTop: 14 }}>
             {[
               { value: '0', label: t('fpsAuto'), detail: t('fpsNoLimit') },
               { value: '30', label: '30 FPS', detail: t('fpsBattery') },
