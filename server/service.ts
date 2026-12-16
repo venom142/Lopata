@@ -46,8 +46,13 @@ export async function upsertUser(u: TgUser): Promise<{ id: number; created: bool
 export async function getProfile(userId: number) {
   const r = await pool.query(
     `SELECT u.public_id, u.referral_code, u.first_name, u.last_name, u.username, u.photo_url, u.language_code, u.created_at,
-            s.hits, s.misses, s.best_streak, s.rounds_played, s.coins, s.play_time_ms
-       FROM users u JOIN user_stats s ON s.user_id = u.id WHERE u.id = $1`, [userId]);
+            s.hits, s.misses, s.best_streak, s.rounds_played, s.coins, s.play_time_ms,
+            COALESCE(ps.elo,1000)::int AS pvp_elo, COALESCE(ps.peak_elo,1000)::int AS pvp_peak_elo,
+            COALESCE(ps.wins,0)::int AS pvp_wins, COALESCE(ps.losses,0)::int AS pvp_losses,
+            COALESCE(ps.draws,0)::int AS pvp_draws, COALESCE(ps.matches_played,0)::int AS pvp_matches,
+            COALESCE(ps.win_streak,0)::int AS pvp_win_streak, COALESCE(ps.best_win_streak,0)::int AS pvp_best_win_streak
+       FROM users u JOIN user_stats s ON s.user_id = u.id
+       LEFT JOIN pvp_stats ps ON ps.user_id = u.id WHERE u.id = $1`, [userId]);
   if (!r.rows.length) throw new ApiError(404, 'user_not_found');
   const p = r.rows[0];
   const activeTime = await pool.query(
@@ -68,6 +73,11 @@ export async function getProfile(userId: number) {
       hits: p.hits, misses: p.misses, bestStreak: p.best_streak, roundsPlayed: p.rounds_played,
       totalStrikes: total, accuracy: total ? p.hits / total : 0,
       playTimeMs: Number(p.play_time_ms) + Number(activeTime.rows[0]?.ms ?? 0),
+    },
+    pvp: {
+      elo: p.pvp_elo, peakElo: p.pvp_peak_elo, wins: p.pvp_wins, losses: p.pvp_losses,
+      draws: p.pvp_draws, matchesPlayed: p.pvp_matches, winStreak: p.pvp_win_streak,
+      bestWinStreak: p.pvp_best_win_streak,
     },
     achievements: ach.rows.map((a) => ({ code: a.code, unlockedAt: a.unlocked_at })),
     coins: Number(p.coins),
