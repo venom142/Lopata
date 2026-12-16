@@ -58,6 +58,44 @@ const TEXT: Record<string, { hello: string; play: string }> = {
   },
 };
 
+
+// Telegram channel promo posts. The bot must be an admin with post/edit permissions.
+const PROMO_CHANNEL = process.env.PROMO_CHANNEL_ID || '@Lopata_Challenge_top';
+function promoPostText(p:any, forcedStatus?:string) {
+  const ended = forcedStatus === 'disabled' || !p.active || Number(p.used_count) >= Number(p.max_uses) ||
+    (p.expires_at && new Date(p.expires_at).getTime() <= Date.now());
+  const progress = Math.max(0,Math.min(100,Math.floor(Number(p.used_count)/Math.max(1,Number(p.max_uses))*100)));
+  const bar = '🟩'.repeat(Math.round(progress/10)) + '⬜'.repeat(10-Math.round(progress/10));
+  return '🪏 <b>LOPATA CHALLENGE</b>\n' +
+    '━━━━━━━━━━━━━━━━━━\n\n' +
+    (ended ? '🔴 <b>ПРОМОКОД ЗАВЕРШЁН</b>' : '🎁 <b>НОВЫЙ ПРОМОКОД!</b>') + '\n\n' +
+    'Забирай бесплатные монеты в игре!\n\n' +
+    '🎟 Промокод: <code>'+p.code+'</code>\n' +
+    '🪙 Награда: <b>+'+Number(p.reward_coins).toLocaleString('ru-RU')+' монет</b>\n' +
+    '👥 Активации: <b>'+Number(p.used_count)+' / '+Number(p.max_uses)+'</b>\n' +
+    bar + '\n\n' +
+    (ended ? 'Промокод больше нельзя активировать.' : '🟢 <b>Промокод активен!</b> Успей забрать бонус.') +
+    '\n\n━━━━━━━━━━━━━━━━━━\n🔥 <b>Играй и зарабатывай!</b>\n🎮 @Lopata_Challenge_bot';
+}
+export async function notifyPromoCreated(promoId:number):Promise<void>{
+  try {
+    const r=await pool.query('SELECT id,code,reward_coins,max_uses,used_count,active,expires_at,telegram_message_id FROM promo_codes WHERE id=$1',[promoId]);
+    if(!r.rowCount)return;
+    const p=r.rows[0];
+    const sent:any=await tg('sendMessage',{chat_id:PROMO_CHANNEL,text:promoPostText(p),parse_mode:'HTML',disable_web_page_preview:true});
+    await pool.query('UPDATE promo_codes SET telegram_message_id=$2 WHERE id=$1',[promoId,sent.message_id]);
+    console.log('[bot] promo channel post created',promoId,sent.message_id);
+  } catch(e:any) { console.error('[bot] promo channel publish failed:',e.message); }
+}
+export async function notifyPromoUpdated(promoId:number, forcedStatus?:string):Promise<void>{
+  try {
+    const r=await pool.query('SELECT id,code,reward_coins,max_uses,used_count,active,expires_at,telegram_message_id FROM promo_codes WHERE id=$1',[promoId]);
+    if(!r.rowCount || !r.rows[0].telegram_message_id)return;
+    const p=r.rows[0];
+    await tg('editMessageText',{chat_id:PROMO_CHANNEL,message_id:Number(p.telegram_message_id),text:promoPostText(p,forcedStatus),parse_mode:'HTML',disable_web_page_preview:true});
+  } catch(e:any) { console.error('[bot] promo channel update failed:',e.message); }
+}
+
 const adminOnly = (id: unknown) => config.adminTelegramIds.includes(String(id ?? ''));
 const adminMenu = {inline_keyboard:[[{text:'📊 Статистика',callback_data:'adm:stats'},{text:'👥 Игроки',callback_data:'adm:players'}],[{text:'🎟️ Промокоды',callback_data:'adm:promos'},{text:'🔥 Админ-абьюз',callback_data:'adm:event'}],[{text:'📢 Реклама',callback_data:'adm:ads'},{text:'📜 История',callback_data:'adm:history'}]]};
 const backMenu = {inline_keyboard:[[{text:'⬅️ В меню',callback_data:'adm:home'}]]};
@@ -99,9 +137,9 @@ if(d==='adm:promos')return adminPromoList(chat,msg,0);
 if(d.startsWith('adm:promos:p:'))return adminPromoList(chat,msg,Math.max(0,Math.min(1000,Number(d.split(':')[3])||0)));
 if(d==='adm:promocreate')return adminSend(chat,'➕ СОЗДАНИЕ ПРОМОКОДА\n\nОтправь одной строкой: КОД НАГРАДА ЛИМИТ\nПример: WINTER500 500 100\n\nКод: 3–32 символа, латиница/цифры/_/-. Награда и лимит: от 1 до 1 000 000.',{force_reply:true,selective:true});
 if(d.startsWith('adm:promodetail:')){const id=Number(d.split(':')[2]),r=await pool.query('SELECT id,code,reward_coins,max_uses,used_count,active,expires_at,created_at FROM promo_codes WHERE id=$1',[id]);if(!r.rowCount)return adminPromoList(chat,msg,0);const p=r.rows[0];return adminEdit(chat,msg,'🎟️ ПРОМОКОД '+p.code+'\n\nID: #'+p.id+'\nНаграда: '+Number(p.reward_coins).toLocaleString('ru-RU')+' 🪙\nИспользовано: '+p.used_count+' / '+p.max_uses+'\nСтатус: '+(p.active?'🟢 Активен':'⚪ Выключен')+'\nСоздан: '+new Date(p.created_at).toLocaleString('ru-RU')+'\nИстекает: '+(p.expires_at?new Date(p.expires_at).toLocaleString('ru-RU'):'Без срока'),{inline_keyboard:[[{text:p.active?'⏸ Выключить':'▶️ Включить',callback_data:'adm:promotoggle:'+p.id}],[{text:'🗑 Удалить',callback_data:'adm:promodelete:'+p.id}],[{text:'⬅️ К списку',callback_data:'adm:promos:p:0'}]]});}
-if(d.startsWith('adm:promotoggle:')){const id=Number(d.split(':')[2]);await pool.query('UPDATE promo_codes SET active=NOT active WHERE id=$1',[id]);return adminCallback({...q,data:'adm:promodetail:'+id});}
+if(d.startsWith('adm:promotoggle:')){const id=Number(d.split(':')[2]);await pool.query('UPDATE promo_codes SET active=NOT active WHERE id=$1',[id]);await notifyPromoUpdated(id);return adminCallback({...q,data:'adm:promodetail:'+id});}
 if(d.startsWith('adm:promodelete:')){const id=Number(d.split(':')[2]),r=await pool.query('SELECT code FROM promo_codes WHERE id=$1',[id]);if(!r.rowCount)return adminPromoList(chat,msg,0);return adminEdit(chat,msg,'⚠️ Удалить промокод '+r.rows[0].code+'?\n\nЗаписи об активациях тоже будут удалены. Уже начисленные игрокам монеты останутся.',{inline_keyboard:[[{text:'Да, удалить',callback_data:'adm:promodeleteyes:'+id},{text:'Отмена',callback_data:'adm:promodetail:'+id}]]});}
-if(d.startsWith('adm:promodeleteyes:')){const id=Number(d.split(':')[2]);await pool.query('DELETE FROM promo_codes WHERE id=$1',[id]);return adminPromoList(chat,msg,0);}
+if(d.startsWith('adm:promodeleteyes:')){const id=Number(d.split(':')[2]);await notifyPromoUpdated(id,'disabled');await pool.query('DELETE FROM promo_codes WHERE id=$1',[id]);return adminPromoList(chat,msg,0);}
 if(d==='adm:ads'){const r=await pool.query("SELECT p.id,p.platform,p.url,p.claimed_views,u.first_name FROM promo_submissions p JOIN users u ON u.id=p.user_id WHERE p.status='pending' ORDER BY p.created_at LIMIT 8");const rows=r.rows.map((p:any)=>'#'+p.id+' · '+p.first_name+' · '+p.platform+' · заявлено '+p.claimed_views+'\n'+p.url);const kb=r.rows.map((p:any)=>[{text:'Заявка #'+p.id,callback_data:'adm:ad:'+p.id}]);kb.push([{text:'⬅️ В меню',callback_data:'adm:home'}]);return adminEdit(chat,msg,'📢 РЕКЛАМА\n/review ID ПРОСМОТРЫ — подтвердить\n/reject ID — отклонить\n100 монет за 1000 просмотров.\n\n'+(rows.join('\n\n')||'Заявок нет.'),{inline_keyboard:kb});}
 if(d.startsWith('adm:ad:')){const r=await pool.query("SELECT id,platform,url,claimed_views FROM promo_submissions WHERE id=$1 AND status='pending'",[Number(d.split(':')[2])]);if(!r.rowCount)return adminEdit(chat,msg,'Заявка уже проверена или не найдена.');const p=r.rows[0];return adminEdit(chat,msg,'📢 ЗАЯВКА #'+p.id+'\\n'+p.platform+' · заявлено '+p.claimed_views+' просмотров\\n'+p.url+'\\n\\nВыбери подтверждённые просмотры:',{inline_keyboard:[[{text:'✅ 1 000',callback_data:'adrev:approve:'+p.id+':1000'},{text:'✅ 2 000',callback_data:'adrev:approve:'+p.id+':2000'}],[{text:'✅ 5 000',callback_data:'adrev:approve:'+p.id+':5000'},{text:'✅ 10 000',callback_data:'adrev:approve:'+p.id+':10000'}],[{text:'✏️ Ввести точное число',callback_data:'adrev:custom:'+p.id}],[{text:'❌ Отклонить',callback_data:'adrev:reject:'+p.id}],[{text:'⬅️ К заявкам',callback_data:'adm:ads'}]]});}
 if(d.startsWith('adrev:approve:')){const a=d.split(':');return approveAd(chat,Number(a[2]),Number(a[3]),String(q.from?.id||''));}
@@ -116,7 +154,7 @@ async function handlePromoCreateReply(m:any){
  if(!Number.isSafeInteger(reward)||reward<1||reward>1000000||!Number.isSafeInteger(max)||max<1||max>1000000)return adminSend(m.chat.id,'⚠️ Награда и лимит должны быть от 1 до 1 000 000.');
  const aid=await adminUid(String(m.from?.id||'')),r=await pool.query('INSERT INTO promo_codes(code,reward_coins,max_uses,created_by) VALUES($1,$2,$3,$4) ON CONFLICT(code) DO NOTHING RETURNING id',[code,reward,max,aid]);
  if(!r.rowCount)return adminSend(m.chat.id,'⚠️ Промокод '+code+' уже существует.');
- return adminSend(m.chat.id,'✅ ПРОМОКОД СОЗДАН\n\n'+code+'\nНаграда: '+reward.toLocaleString('ru-RU')+' 🪙\nЛимит: '+max.toLocaleString('ru-RU'),{inline_keyboard:[[{text:'🎟️ К списку промокодов',callback_data:'adm:promos'}]]});
+ await notifyPromoCreated(Number(r.rows[0].id));\n return adminSend(m.chat.id,'✅ ПРОМОКОД СОЗДАН\n\n'+code+'\nНаграда: '+reward.toLocaleString('ru-RU')+' 🪙\nЛимит: '+max.toLocaleString('ru-RU'),{inline_keyboard:[[{text:'🎟️ К списку промокодов',callback_data:'adm:promos'}]]});
 }
 async function adminCommand(m:any){const chat=m.chat.id,id=String(m.from?.id??''),s=String(m.text||'').trim();if(!adminOnly(id))return;try{const aid=await adminUid(id);let z:RegExpMatchArray|null;
 if((z=s.match(/^\/find(?:@\w+)?\s+(.+)$/i))){const q=z[1].trim().slice(0,80),like='%'+q+'%';const r=await pool.query("SELECT u.id,u.telegram_id::text,u.public_id,u.first_name,u.username,s.coins,s.hits,s.misses FROM users u JOIN user_stats s ON s.user_id=u.id WHERE u.first_name ILIKE $1 OR COALESCE(u.username,'') ILIKE $1 OR u.telegram_id::text ILIKE $1 OR u.public_id ILIKE $1 OR u.id::text=$2 ORDER BY u.last_seen_at DESC LIMIT 8",[like,q]);if(!r.rowCount)return adminSend(chat,'Игрок не найден.');for(const p of r.rows)await adminSend(chat,'👤 '+(p.first_name||p.username||'Игрок')+'\nSC-ID: '+p.public_id+'\nВнутренний ID: '+p.id+'\nTelegram: '+p.telegram_id+'\nБаланс: '+p.coins+' 🪙\nПопадания: '+p.hits+' · Промахи: '+p.misses+'\n/add '+p.id+' 500 или /remove '+p.id+' 500');return;}
