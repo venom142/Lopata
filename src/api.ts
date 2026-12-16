@@ -1,7 +1,11 @@
 export interface Stats { hits: number; misses: number; bestStreak: number; roundsPlayed: number; totalStrikes: number; accuracy: number; playTimeMs: number }
+export interface PvpStats {
+  elo: number; peakElo: number; wins: number; losses: number; draws: number; matchesPlayed: number;
+  winStreak: number; bestWinStreak: number;
+}
 export interface Profile {
   id: string; referralCode?: string; firstName: string; lastName: string | null; username: string | null; photoUrl: string | null;
-  language: string | null; registeredAt: string; stats: Stats; achievements: { code: string; unlockedAt: string }[];
+  language: string | null; registeredAt: string; stats: Stats; pvp: PvpStats; achievements: { code: string; unlockedAt: string }[];
   coins: number; ownedCosmetics: string[]; equippedCosmetics: { shovel: string; character: string; background: string };
 }
 export interface LbRow {
