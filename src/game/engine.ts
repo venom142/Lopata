@@ -281,11 +281,10 @@ export class GameEngine {
     if (!this.backend || !this.path) { if (this.dirty || this.phase === 'loading') { this.drawLoading(); } return; }
     if (this.paused && !this.dirty) return; // frozen scene: nothing to redraw
 
-    // Cap Android rendering to 45 FPS. The simulation still uses elapsed game time,
-    // so hit timing and server synchronization are unchanged.
-    const isAndroid = document.documentElement.classList.contains('platform-android');
+    // User-selected render cap. 0 means follow the display/browser refresh rate.
+    const selectedFps = Number(localStorage.getItem('lopata_render_fps') || 0);
     const now = performance.now();
-    const frameInterval = isAndroid ? 1000 / 45 : 0;
+    const frameInterval = selectedFps > 0 ? 1000 / selectedFps : 0;
     if (frameInterval && now - this.lastFrameAt < frameInterval) return;
     this.lastFrameAt = now;
     this.dirty = false;
