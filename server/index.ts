@@ -92,6 +92,26 @@ async function api(req: http.IncomingMessage, res: http.ServerResponse, url: URL
   const uid = userFrom(req, body);
   if (!rateLimit('u:' + uid, 25, 60)) throw new svc.ApiError(429, 'rate_limited');
 
+  if (route === 'POST /api/pvp/queue/join') {
+    return send(res, 200, await svc.pvpJoinQueue(uid));
+  }
+  if (route === 'POST /api/pvp/queue/cancel') {
+    return send(res, 200, await svc.pvpCancelQueue(uid));
+  }
+  if (route === 'GET /api/pvp/queue') {
+    const r = await pool.query("SELECT id FROM pvp_matches WHERE status='active' AND (player1_id=$1 OR player2_id=$1) ORDER BY started_at DESC LIMIT 1",[uid]);
+    if (r.rowCount) return send(res,200,{status:'matched',matchId:r.rows[0].id});
+    const q = await pool.query('SELECT 1 FROM pvp_queue WHERE user_id=$1',[uid]);
+    return send(res,200,{status:q.rowCount?'searching':'idle'});
+  }
+  if (route === 'GET /api/pvp/match') {
+    const matchId=String(url.searchParams.get('id')||'');
+    return send(res,200,await svc.pvpMatchState(uid,matchId));
+  }
+  if (route === 'POST /api/pvp/match/hit') {
+    return send(res,200,await svc.pvpRegisterHit(uid,String(body.matchId||'')));
+  }
+
   // App presence heartbeat; works from every tab and while the game is paused.
   if (route === 'POST /api/presence') {
     await pool.query('UPDATE users SET last_seen_at=now() WHERE id=$1', [uid]);
