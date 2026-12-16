@@ -84,7 +84,7 @@ export function ProfilePage() {
       </div>
       <div className="card">
         <div className="row-between">
-          <div><b>🎮 Частота кадров</b><div className="hint">Ограничение отрисовки игры</div></div>
+          <div><b>🎮 {t('fpsTitle')}</b><div className="hint">{t('fpsDescription')}</div></div>
           <button
             type="button"
             aria-label="Выбрать частоту кадров"
@@ -98,11 +98,11 @@ export function ProfilePage() {
         {fpsMenuOpen && (
           <div role="group" aria-label="Частота кадров" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginTop: 14 }}>
             {[
-              { value: '0', label: 'АВТО', detail: 'Без лимита' },
-              { value: '30', label: '30 FPS', detail: 'Экономия заряда' },
-              { value: '60', label: '60 FPS', detail: 'Плавно' },
-              { value: '90', label: '90 FPS', detail: 'Очень плавно' },
-              { value: '120', label: '120 FPS', detail: 'Максимальный лимит' },
+              { value: '0', label: t('fpsAuto'), detail: t('fpsDescription') },
+              { value: '30', label: '30 FPS', detail: t('fpsBattery') },
+              { value: '60', label: '60 FPS', detail: t('fpsSmooth') },
+              { value: '90', label: '90 FPS', detail: t('fpsVerySmooth') },
+              { value: '120', label: '120 FPS', detail: t('fpsMax') },
             ].map((option) => {
               const selected = renderFps === option.value;
               return (
