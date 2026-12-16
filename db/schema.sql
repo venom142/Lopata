@@ -199,3 +199,19 @@ CREATE TABLE IF NOT EXISTS daily_quest_claims (
   claimed_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   PRIMARY KEY(user_id,quest_date,quest_code)
 );
+
+
+-- PVP Arena profile statistics. Separate from the classic game stats and coin economy.
+CREATE TABLE IF NOT EXISTS pvp_stats (
+  user_id BIGINT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  elo INTEGER NOT NULL DEFAULT 1000 CHECK (elo >= 0),
+  peak_elo INTEGER NOT NULL DEFAULT 1000 CHECK (peak_elo >= 0),
+  wins INTEGER NOT NULL DEFAULT 0 CHECK (wins >= 0),
+  losses INTEGER NOT NULL DEFAULT 0 CHECK (losses >= 0),
+  draws INTEGER NOT NULL DEFAULT 0 CHECK (draws >= 0),
+  matches_played INTEGER NOT NULL DEFAULT 0 CHECK (matches_played >= 0),
+  win_streak INTEGER NOT NULL DEFAULT 0 CHECK (win_streak >= 0),
+  best_win_streak INTEGER NOT NULL DEFAULT 0 CHECK (best_win_streak >= 0),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS pvp_stats_elo_idx ON pvp_stats (elo DESC, wins DESC, matches_played ASC);
