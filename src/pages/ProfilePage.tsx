@@ -93,7 +93,7 @@ export function ProfilePage() {
         </div>
       </div>
       {langSwitch}
-      {tg() && <button className="btn wide ghost" onClick={closeApp}>← {t('backToTg')}</button>
+      {tg() && <button className="btn wide ghost" onClick={closeApp}>← {t('backToTg')}</button>}
     </section>
   );
 }
