@@ -706,3 +706,77 @@ main{padding-left:18px;padding-right:18px}
 .pvp-error { color:#ff9aa5; border:1px solid rgba(255,123,139,.3); }
 .pvp-rules { display:grid; gap:7px; color:#bfc5d4; font-size:12px; }
 .pvp-rules b { color:#f1c18d; font-size:12px; letter-spacing:.6px; margin-bottom:2px; }
+
+
+/* ---------- Compact single-row mobile navigation ---------- */
+:root { --nav-h: 58px; }
+.app { padding-bottom: 0; }
+main {
+  padding-bottom: calc(var(--nav-h) + 18px + env(safe-area-inset-bottom, 0px));
+}
+.nav {
+  height: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px));
+  min-height: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px));
+  display: grid !important;
+  grid-template-columns: repeat(7, minmax(0, 1fr)) !important;
+  grid-auto-flow: row;
+  align-items: stretch;
+  gap: 2px;
+  padding: 4px 4px calc(4px + env(safe-area-inset-bottom, 0px));
+  overflow: hidden;
+  box-sizing: border-box;
+  background: rgba(13, 18, 20, .97);
+  border-top: 1px solid rgba(190, 220, 160, .14);
+  box-shadow: 0 -8px 24px rgba(0,0,0,.22);
+}
+.nav button {
+  width: 100%;
+  min-width: 0 !important;
+  max-width: 100%;
+  height: 48px !important;
+  min-height: 0;
+  padding: 3px 0 !important;
+  margin: 0;
+  display: flex !important;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  border-radius: 11px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.nav button.on {
+  background: rgba(216,250,104,.10);
+  color: #e2ff91;
+}
+.nav button.on:before { top: -4px; }
+.nav-icon {
+  display: block;
+  flex: 0 0 auto;
+  font-size: 17px !important;
+  line-height: 18px;
+  filter: grayscale(.35);
+}
+.nav-label {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: center;
+  font-size: clamp(6px, 2vw, 8px) !important;
+  line-height: 1.05 !important;
+  letter-spacing: 0 !important;
+  font-weight: 850;
+}
+@media (min-width: 560px) {
+  .nav { max-width: 760px; }
+  .nav-icon { font-size: 19px !important; }
+  .nav-label { font-size: 9px !important; }
+}
+@media (min-width: 760px) {
+  .nav { max-width: 980px; }
+  .nav button { height: 50px !important; }
+}
