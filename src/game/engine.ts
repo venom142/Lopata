@@ -23,6 +23,8 @@ export interface Hooks {
   /** server accepted a strike: refresh persisted stats */
   onStats(): void;
   onNotice(kind: 'offline' | 'desync'): void;
+  /** Fired only when the original game engine resolves a real local collision. */
+  onPvpHit?(): void;
 }
 
 interface Pending {
@@ -223,6 +225,7 @@ export class GameEngine {
     const gx = this.strikeX * W;
     this.shake = p.hit ? 5 : 3;
     if (p.hit) {
+      this.hooks.onPvpHit?.();
       if (this.eventMode) playEventHit(); else sfx.hit(); haptic('hit');
       this.flash = { color: 'rgba(255,196,40,0.55)', until: p.impactT + 320 };
       this.stunUntil = p.impactT + 600;
