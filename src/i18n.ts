@@ -460,6 +460,13 @@ const uk = {
   pvpWinsLabel: "Перемог",
   pvpMatchesLabel: "Матчів",
   pvpLeaderboardHint: "Рейтинг PVP: гравці відсортовані за ELO. Враховуються лише ті, хто зіграв хоча б один матч.",
+  fpsTitle: "Частота кадрів",
+  fpsDescription: "Обмеження частоти кадрів гри",
+  fpsAuto: "Авто (без обмеження)",
+  fpsBattery: "Економія заряду",
+  fpsSmooth: "Плавно",
+  fpsVerySmooth: "Дуже плавно",
+  fpsMax: "Максимальне обмеження",
   playerFallback: 'Гравець',
 };
 const ru: typeof uk = {
@@ -920,6 +927,13 @@ const ru: typeof uk = {
   pvpWinsLabel: "Побед",
   pvpMatchesLabel: "Матчей",
   pvpLeaderboardHint: "Рейтинг PVP: игроки отсортированы по ELO. Учитываются только сыгравшие хотя бы один матч.",
+  fpsTitle: "Частота кадров",
+  fpsDescription: "Ограничение частоты кадров игры",
+  fpsAuto: "Авто (без ограничения)",
+  fpsBattery: "Экономия заряда",
+  fpsSmooth: "Плавно",
+  fpsVerySmooth: "Очень плавно",
+  fpsMax: "Максимальный лимит",
   playerFallback: 'Игрок',
 };
 
@@ -1385,6 +1399,13 @@ const en: typeof uk = {
   pvpWinsLabel: "Wins",
   pvpMatchesLabel: "Matches",
   pvpLeaderboardHint: "PVP ranking: players are sorted by ELO. Only players who have played at least one match are included.",
+  fpsTitle: "Frame rate",
+  fpsDescription: "Game frame rate limit",
+  fpsAuto: "Auto (unlimited)",
+  fpsBattery: "Battery saving",
+  fpsSmooth: "Smooth",
+  fpsVerySmooth: "Very smooth",
+  fpsMax: "Maximum cap",
   playerFallback: 'Player',
 };
 
