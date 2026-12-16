@@ -135,8 +135,15 @@ export function GamePage({ active }: { active: boolean }) {
 
   return (
     <section className="game">
+      <div className="game-topline">
+        <span className="game-brand">LOPATA <i>/</i> CHALLENGE</span>
+        <div className="game-online" role="status" aria-live="polite">
+          <span className="online-dot" />
+          <span className="online-label">{t('onlinePlayers')}</span>
+          <b>{onlinePlayers.toLocaleString()}</b>
+        </div>
+      </div>
       <div className="panel">
-        <div className="game-online" role="status" aria-live="polite">🟢 {t('onlinePlayers')}: <b>{onlinePlayers.toLocaleString()}</b></div>
         {auth.status === "ok" && <div className="game-wallet">🪙 {auth.profile.coins.toLocaleString()}</div>}
         <div className="hud" role="status">
           <span>{t('hits')}: <b className="c-green">{counters.hits}</b></span>
