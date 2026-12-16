@@ -5,7 +5,7 @@ import { assertConfig, config } from './config';
 import { migrate, pool, tx } from './db';
 import { AuthError, rateLimit, signToken, validateInitData, verifyToken } from './security';
 import * as svc from './service';
-import { startBot, notifyAdSubmission, notifyAdResult } from './bot';
+import { startBot, notifyAdSubmission, notifyAdResult, notifyPromoCreated, notifyPromoUpdated } from './bot';
 
 const MIME: Record<string, string> = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
@@ -134,6 +134,7 @@ async function api(req: http.IncomingMessage, res: http.ServerResponse, url: URL
     const r = await pool.query("INSERT INTO promo_codes(code,reward_coins,max_uses,expires_at,created_by) VALUES($1,$2,$3,$4,$5) ON CONFLICT(code) DO NOTHING RETURNING id,code,reward_coins,max_uses,used_count,expires_at,active,created_at",
       [code,reward,maxUses,expiresAt,uid]);
     if (!r.rowCount) throw new svc.ApiError(409,'promo_code_exists');
+    await notifyPromoCreated(Number(r.rows[0].id));
     return send(res,201,{code:r.rows[0]});
   }
 
@@ -141,6 +142,7 @@ async function api(req: http.IncomingMessage, res: http.ServerResponse, url: URL
     await requireAdmin(uid);
     const id = Number(url.searchParams.get('id'));
     if (!Number.isSafeInteger(id) || id <= 0) throw new svc.ApiError(400, 'bad_promo_code_id');
+    await notifyPromoUpdated(id,'disabled');
     const r = await pool.query('DELETE FROM promo_codes WHERE id=$1 RETURNING id,code', [id]);
     if (!r.rowCount) throw new svc.ApiError(404, 'promo_code_not_found');
     return send(res, 200, { ok:true, deleted:r.rows[0] });
@@ -152,6 +154,7 @@ async function api(req: http.IncomingMessage, res: http.ServerResponse, url: URL
     if (!Number.isSafeInteger(id) || id <= 0 || typeof body.active !== 'boolean') throw new svc.ApiError(400,'bad_input');
     const r = await pool.query("UPDATE promo_codes SET active=$2 WHERE id=$1 RETURNING id,active",[id,body.active]);
     if (!r.rowCount) throw new svc.ApiError(404,'promo_code_not_found');
+    await notifyPromoUpdated(id);
     return send(res,200,{ok:true});
   }
 
@@ -325,8 +328,9 @@ async function api(req: http.IncomingMessage, res: http.ServerResponse, url: URL
       await db.query("UPDATE promo_codes SET used_count=used_count+1 WHERE id=$1",[promo.id]);
       const wallet = await db.query("UPDATE user_stats SET coins=coins+$2,updated_at=now() WHERE user_id=$1 RETURNING coins",[uid,promo.reward_coins]);
       if (!wallet.rowCount) throw new svc.ApiError(404,'user_not_found');
-      return {reward:Number(promo.reward_coins),coins:Number(wallet.rows[0].coins)};
+      return {reward:Number(promo.reward_coins),coins:Number(wallet.rows[0].coins),promoId:Number(promo.id)};
     });
+    await notifyPromoUpdated(result.promoId);
     return send(res,200,result);
   }
 
