@@ -657,3 +657,52 @@ main{padding-left:18px;padding-right:18px}
 .pvp-hit:active{transform:translateY(4px);box-shadow:0 3px 0 #9b4c2c}.pvp-hit:disabled{opacity:.75}
 .pvp-result{text-align:center;padding:20px}.pvp-result-icon{font-size:52px;filter:drop-shadow(0 5px 10px rgba(255,191,92,.2))}.pvp-result h2{margin:4px 0;font-size:26px;color:#ffd17c}.pvp-result p{font-size:32px;font-weight:950;margin:6px}.pvp-result>b{display:block;font-size:20px;margin:8px 0 18px}.positive{color:#64dfa0}.negative{color:#ff8585}
 .pvp-rules{display:grid;gap:8px;font-size:12px;color:var(--muted)}.pvp-rules b{font-size:14px;color:var(--text)}.pvp-error{border:1px solid rgba(255,100,100,.3);color:#ffaaaa;font-size:13px}
+
+
+/* ---------- PVP ARENA ---------- */
+.pvp-page { padding-bottom: 8px; }
+.pvp-hero { position:relative; overflow:hidden; padding:20px 17px; border-radius:19px; background:radial-gradient(circle at 88% 12%,rgba(255,161,76,.28),transparent 36%),linear-gradient(135deg,#302746,#202b42 65%,#18212f); border:1px solid rgba(255,177,94,.24); box-shadow:0 10px 28px rgba(0,0,0,.24); }
+.pvp-hero:after { content:'⚔'; position:absolute; right:10px; bottom:-32px; font-size:112px; opacity:.09; transform:rotate(-18deg); }
+.pvp-hero small { color:#ffbd7c; font-size:10px; font-weight:900; letter-spacing:1.5px; }
+.pvp-hero h1 { margin:7px 0 4px; font-size:26px; font-weight:950; letter-spacing:.4px; }
+.pvp-hero p { margin:0; color:#c2c7d7; font-size:13px; }
+.pvp-self { display:flex; align-items:center; gap:12px; background:linear-gradient(110deg,#303448,#252937); border:1px solid #42465b; }
+.pvp-emblem { width:48px; height:48px; flex:none; display:grid; place-items:center; border-radius:15px; background:linear-gradient(145deg,#ffc17a,#e77827); font-size:26px; box-shadow:0 5px 15px rgba(255,138,31,.2); }
+.pvp-self-info { display:grid; gap:3px; flex:1; min-width:0; }
+.pvp-self-info b { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.pvp-self-info span { color:#ffc477; font-size:11px; font-weight:900; letter-spacing:.5px; }
+.pvp-self-elo { display:grid; text-align:right; gap:0; }
+.pvp-self-elo strong { font-size:22px; color:#ffe0a5; font-variant-numeric:tabular-nums; }
+.pvp-self-elo small { color:var(--muted); font-size:10px; font-weight:800; letter-spacing:1px; }
+.pvp-search { text-align:center; padding:22px 17px; background:radial-gradient(circle at 50% 0%,rgba(255,164,75,.13),transparent 55%),var(--panel); border:1px solid #3d4052; }
+.pvp-orb { width:76px; height:76px; margin:0 auto 10px; display:grid; place-items:center; border-radius:50%; font-size:35px; color:#271608; background:linear-gradient(145deg,#ffd08b,#ff8b32); box-shadow:0 0 0 8px rgba(255,161,76,.08),0 8px 24px rgba(255,138,31,.22); }
+.pvp-search h2 { font-size:19px; letter-spacing:.7px; }
+.pvp-search p { color:var(--muted); font-size:13px; margin:7px 0 16px; }
+.pvp-find { background:linear-gradient(100deg,#ffbd70,#ff8727); color:#291506; box-shadow:0 5px 0 #bb6425,0 9px 22px rgba(255,138,31,.2); }
+.pvp-pulse { height:26px; display:flex; justify-content:center; align-items:center; gap:7px; margin:4px 0 14px; }
+.pvp-pulse i { width:8px; height:8px; border-radius:50%; background:#ffae5e; animation:pvpPulse .9s ease-in-out infinite alternate; }
+.pvp-pulse i:nth-child(2) { animation-delay:.2s; }.pvp-pulse i:nth-child(3) { animation-delay:.4s; }
+@keyframes pvpPulse { from{opacity:.3;transform:scale(.7)}to{opacity:1;transform:scale(1.35)} }
+.pvp-battle { background:linear-gradient(150deg,#2b2e40,#20232f); border:1px solid #45475b; }
+.pvp-match-head { display:flex; justify-content:space-between; align-items:center; gap:8px; color:#ffc17a; font-size:11px; font-weight:900; letter-spacing:.7px; }
+.pvp-match-head b { padding:6px 10px; border-radius:9px; color:#fff; background:#171a25; font-size:17px; font-variant-numeric:tabular-nums; }
+.pvp-fighters { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:8px; text-align:center; padding:20px 0 14px; }
+.pvp-fighters>div { display:grid; gap:5px; justify-items:center; }
+.pvp-fighters strong { display:grid; place-items:center; width:72px; height:72px; border-radius:22px; background:linear-gradient(145deg,#53617b,#30384e); border:1px solid #77829b; font-size:38px; box-shadow:0 8px 18px rgba(0,0,0,.22); }
+.pvp-fighters .rival strong { background:linear-gradient(145deg,#6b4255,#382b44); border-color:#9b6378; }
+.pvp-fighters span { font-size:10px; color:#b8bfd0; font-weight:900; letter-spacing:1px; }
+.pvp-fighters>b { color:#ffad62; font-size:22px; font-style:italic; }
+.pvp-scoreboard { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.pvp-scoreboard>div { padding:12px 8px; display:grid; gap:4px; text-align:center; border-radius:13px; background:#191d29; border:1px solid #3c4054; }
+.pvp-scoreboard small { color:#aeb5c8; font-size:9px; font-weight:900; letter-spacing:.5px; }
+.pvp-scoreboard b { font-size:31px; color:#fff; font-variant-numeric:tabular-nums; }
+.pvp-tip { text-align:center; color:var(--muted); font-size:12px; margin:12px 0; }
+.pvp-hit { width:100%; min-height:58px; border-radius:16px; background:linear-gradient(100deg,#ffc27a,#ff8528); color:#291507; font-size:17px; font-weight:950; letter-spacing:.4px; box-shadow:0 5px 0 #b85f24,0 9px 20px rgba(255,138,31,.2); }
+.pvp-hit:disabled { opacity:.55; }
+.pvp-finish { display:grid; justify-items:center; gap:10px; padding-top:18px; }
+.pvp-finish h2 { font-size:24px; }
+.pvp-finish>div { font-size:44px; }
+.pvp-finish .positive { color:#83e6a1; font-size:21px; }.pvp-finish .negative { color:#ff8996; font-size:21px; }
+.pvp-error { color:#ff9aa5; border:1px solid rgba(255,123,139,.3); }
+.pvp-rules { display:grid; gap:7px; color:#bfc5d4; font-size:12px; }
+.pvp-rules b { color:#f1c18d; font-size:12px; letter-spacing:.6px; margin-bottom:2px; }
