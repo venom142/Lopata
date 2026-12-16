@@ -239,6 +239,7 @@ const uk = {
   skin_char_neon: 'Неоновий',
   skin_char_neon_d: 'Бірюзовий неоновий образ',
   promoBack: 'Назад до бонусів',
+  promoCodeActivate: 'Активувати промокод', promoCodeHint: 'Введіть код, щоб отримати монети на баланс.', promoCodePlaceholder: 'Введіть промокод', promoCodeButton: 'Активувати код', promoCodeChecking: 'Перевіряємо…', promoCodeSuccess: 'Промокод активовано! +{reward} монет. Баланс: {coins}', promoCodeInvalid: 'Такого промокоду не існує.', promoCodeUsed: 'Ви вже активували цей промокод.', promoCodeExhausted: 'Ліміт активацій цього промокоду вичерпано.', promoCodeFailed: 'Не вдалося активувати промокод. Спробуйте пізніше.'
   promoHow: 'Як отримати монети',
   promoInstructions: 'Опублікуйте відкрите відео або допис про Lopata Challenge. Після ручної перевірки адміністратор підтвердить перегляди та нарахує нагороду.',
   promoRealViews: 'Приймаються лише справжні перегляди. Накрутка, закриті дописи, повторні посилання та підроблена статистика не оплачуються. Для заявки потрібно щонайменше 1 000 переглядів.',
@@ -544,6 +545,7 @@ const ru: typeof uk = {
   skin_char_neon: 'Неоновый',
   skin_char_neon_d: 'Бирюзовый неоновый образ',
   promoBack: 'Назад к бонусам',
+  promoCodeActivate: 'Активировать промокод', promoCodeHint: 'Введи код, чтобы получить монеты на баланс.', promoCodePlaceholder: 'Введи промокод', promoCodeButton: 'Активировать код', promoCodeChecking: 'Проверяем…', promoCodeSuccess: 'Промокод активирован! +{reward} монет. Баланс: {coins}', promoCodeInvalid: 'Такого промокода не существует.', promoCodeUsed: 'Ты уже активировал этот промокод.', promoCodeExhausted: 'Лимит активаций этого промокода исчерпан.', promoCodeFailed: 'Не удалось активировать промокод. Попробуй позже.'
   promoHow: 'Как получить монеты',
   promoInstructions: 'Опубликуй открытое видео или пост о Lopata Challenge. После ручной проверки администратор подтвердит просмотры и начислит награду.',
   promoRealViews: 'Принимаются только реальные просмотры. Накрутка, закрытые публикации, повторные ссылки и поддельная статистика не оплачиваются. Для заявки нужно минимум 1 000 просмотров.',
@@ -849,6 +851,7 @@ const en: typeof uk = {
   wear: 'Equip',
   buy: 'Buy',
   promoBack: 'Back to bonuses',
+  promoCodeActivate: 'Redeem promo code', promoCodeHint: 'Enter a code to add coins to your balance.', promoCodePlaceholder: 'Enter promo code', promoCodeButton: 'Redeem code', promoCodeChecking: 'Checking…', promoCodeSuccess: 'Promo code redeemed! +{reward} coins. Balance: {coins}', promoCodeInvalid: 'This promo code does not exist.', promoCodeUsed: 'You have already redeemed this promo code.', promoCodeExhausted: 'This promo code has reached its redemption limit.', promoCodeFailed: 'Could not redeem the promo code. Please try again later.'
   promoHow: 'How to earn coins',
   promoInstructions: 'Publish a public video or post about Lopata Challenge. After manual review, the administrator will verify the views and add your reward.',
   promoRealViews: 'Only genuine views are accepted. Fake views, private posts, duplicate links and falsified statistics are not rewarded. At least 1,000 views are required to submit.',
