@@ -17,6 +17,7 @@ export function ProfilePage() {
   const { auth, retry } = useSession();
   const toast = useToast();
   const [busy, setBusy] = useState(false);
+  const [fpsMenuOpen, setFpsMenuOpen] = useState(false);
   const [renderFps, setRenderFps] = useState(() => {
     try { return localStorage.getItem('lopata_render_fps') || '0'; } catch { return '0'; }
   });
@@ -82,15 +83,43 @@ export function ProfilePage() {
         <div className="row-between"><span>{t('registered')}</span><b>{new Date(p.registeredAt).toLocaleDateString(lang === 'uk' ? 'uk-UA' : lang === 'ru' ? 'ru-RU' : 'en-US', { day: 'numeric', month: 'long', year: 'numeric' })}</b></div>
       </div>
       <div className="card">
-        <div className="row-between"><div><b>🎮 Частота кадров</b><div className="hint">Ограничение отрисовки игры</div></div>
-          <select aria-label="Частота кадров" value={renderFps} onChange={(e) => changeRenderFps(e.target.value)} className="fps-select">
-            <option value="0">Авто (без лимита)</option>
-            <option value="30">30 FPS</option>
-            <option value="60">60 FPS</option>
-            <option value="90">90 FPS</option>
-            <option value="120">120 FPS</option>
-          </select>
+        <div className="row-between">
+          <div><b>🎮 Частота кадров</b><div className="hint">Ограничение отрисовки игры</div></div>
+          <button
+            type="button"
+            aria-label="Выбрать частоту кадров"
+            aria-expanded={fpsMenuOpen}
+            onClick={() => setFpsMenuOpen((open) => !open)}
+            style={{ minWidth: 116, padding: '10px 13px', borderRadius: 12, border: '1px solid rgba(190,220,75,.38)', background: 'rgba(190,220,75,.10)', color: 'var(--text, #f4f5ed)', fontWeight: 800, fontSize: 14 }}
+          >
+            {renderFps === '0' ? 'АВТО' : renderFps + ' FPS'} <span style={{ marginLeft: 5, color: 'var(--accent, #c6e34b)' }}>{fpsMenuOpen ? '▴' : '▾'}</span>
+          </button>
         </div>
+        {fpsMenuOpen && (
+          <div role="group" aria-label="Частота кадров" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginTop: 14 }}>
+            {[
+              { value: '0', label: 'АВТО', detail: 'Без лимита' },
+              { value: '30', label: '30 FPS', detail: 'Экономия заряда' },
+              { value: '60', label: '60 FPS', detail: 'Плавно' },
+              { value: '90', label: '90 FPS', detail: 'Очень плавно' },
+              { value: '120', label: '120 FPS', detail: 'Максимальный лимит' },
+            ].map((option) => {
+              const selected = renderFps === option.value;
+              return (
+                <button
+                  key={option.value}
+                  type="button"
+                  aria-pressed={selected}
+                  onClick={() => { changeRenderFps(option.value); setFpsMenuOpen(false); }}
+                  style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 4, minHeight: 58, padding: '10px 12px', borderRadius: 12, border: selected ? '1px solid rgba(198,227,75,.9)' : '1px solid rgba(255,255,255,.09)', background: selected ? 'rgba(198,227,75,.15)' : 'rgba(255,255,255,.035)', color: 'var(--text, #f4f5ed)', textAlign: 'left' }}
+                >
+                  <span style={{ fontWeight: 900, fontSize: 14 }}>{option.label}{selected ? '  ✓' : ''}</span>
+                  <span style={{ fontSize: 11, opacity: .65 }}>{option.detail}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
       </div>
       {langSwitch}
       {tg() && <button className="btn wide ghost" onClick={closeApp}>← {t('backToTg')}</button>}
