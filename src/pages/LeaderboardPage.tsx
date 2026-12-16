@@ -72,7 +72,7 @@ export function LeaderboardPage() {
         ))}
       </div>
       {sort === 'accuracy' && data && <p className="hint">{t('accuracyNote')}</p>}
-      {sort === 'pvp' && data && <p className="hint">Рейтинг PVP: игроки отсортированы по ELO. Учитываются только сыгравшие хотя бы один матч.</p>}
+      {sort === 'pvp' && data && <p className="hint">{t('pvpLeaderboardHint')}</p>}
       {err && <div className="empty">{t('error')} <button className="link" onClick={load}>{t('retry')}</button></div>}
       {!data && !err && <div className="empty"><div className="spinner" /></div>}
       {data && data.top.length === 0 && <div className="empty">{t('empty')}</div>}
