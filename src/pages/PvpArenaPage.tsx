@@ -55,15 +55,20 @@ export function PvpArenaPage(){
  const player=[p.firstName,p.lastName].filter(Boolean).join(' ')||p.username||'Игрок';
  const canStrike=phase==='idle'&&remain>0&&m?.status==='active';
  return <section className="page pvp-page">
-  <div className="pvp-hero"><small>LOPATA CHALLENGE • COMPETITIVE</small><h1>⚔️ PVP</h1><p>Оригинальная игра. Реальные попадания. Дуэль 1 на 1.</p></div>
-  <div className="pvp-self card"><div className="pvp-emblem">🪓</div><div className="pvp-self-info"><b>{player}</b><span>{rank(elo)}</span></div><div className="pvp-self-elo"><strong>{elo.toLocaleString()}</strong><small>ELO</small></div></div>
+  <div className="pvp-hero"><div className="pvp-hero-mark">⚔</div><small>LOPATA CHALLENGE <i/> COMPETITIVE</small><h1>АРЕНА PVP</h1><p>Докажи, кто точнее бросает лопату</p></div>
+  <div className="pvp-self card"><div className="pvp-emblem">🪓</div><div className="pvp-self-info"><small>ТВОЙ БОЕВОЙ ПРОФИЛЬ</small><b>{player}</b><span>{rank(elo)}</span></div><div className="pvp-self-elo"><strong>{elo.toLocaleString()}</strong><small>РЕЙТИНГ ELO</small></div></div>
   {!m&&<div className="pvp-search card"><div className="pvp-orb">⚔️</div><h2>{q.status==='searching'?'ИЩЕМ СОПЕРНИКА':'ГОТОВ К ДУЭЛИ?'}</h2><p>{q.status==='searching'?'Подбираем второго игрока. Оставь экран открытым.':'Найди соперника и сыграй в оригинальную Лопату.'}</p>{q.status==='searching'?<><div className="pvp-pulse"><i/><i/><i/></div><button className="btn wide ghost" disabled={busy} onClick={cancel}>Отменить поиск</button></>:<button className="btn wide pvp-find" disabled={busy} onClick={join}>{busy?'Подключаемся…':'⚔️ НАЙТИ СОПЕРНИКА'}</button>}</div>}
   {m&&<div className="pvp-battle card">
-   <div className="pvp-match-head"><span>{m.overtimeRounds?'⚡ ДОПОЛНИТЕЛЬНОЕ ВРЕМЯ':'МАТЧ 1 VS 1'}</span><b>{m.status==='active'?String(Math.floor(remain/60)).padStart(2,'0')+':'+String(remain%60).padStart(2,'0'):'ФИНИШ'}</b></div>
-   <div className="pvp-scoreboard"><div><small>ТВОИ ПОПАДАНИЯ</small><b>{m.myHits}</b></div><div><small>СОПЕРНИК</small><b>{m.opponentHits}</b></div></div>
+   <div className="pvp-match-head"><span><i className="pvp-live-dot"/> {m.overtimeRounds?'ДОПОЛНИТЕЛЬНОЕ ВРЕМЯ':'ДУЭЛЬ • 1 НА 1'}</span><b>{m.status==='active'?String(Math.floor(remain/60)).padStart(2,'0')+':'+String(remain%60).padStart(2,'0'):'ФИНИШ'}</b></div>
+   <div className="pvp-scoreboard">
+    <div className="pvp-score-side mine"><small>ТВОИ ПОПАДАНИЯ</small><b>{m.myHits}</b><span>ТЫ</span></div>
+    <div className="pvp-versus">VS</div>
+    <div className="pvp-score-side"><small>ПОПАДАНИЯ СОПЕРНИКА</small><b>{m.opponentHits}</b><span>СОПЕРНИК</span></div>
+   </div>
+   <div className="pvp-score-track"><i style={{width:(m.myHits+m.opponentHits?Math.round(m.myHits/(m.myHits+m.opponentHits)*100):50)+'%'}}/></div>
    {m.status==='active'?<>
     <div className="pvp-original-game">
-     <div className="pvp-local-hud"><span>ТВОЯ ИГРА</span><span>Попаданий: <b>{local.hits}</b></span><span>Серия: <b>{local.streak}</b></span></div>
+     <div className="pvp-local-hud"><b>ТВОЯ АРЕНА</b><span>ПОПАДАНИЯ <strong>{local.hits}</strong></span><span>СЕРИЯ <strong>{local.streak}</strong></span></div>
      <div className="scene pvp-scene"><canvas ref={canvasRef} data-testid="pvp-scene" aria-label="PVP game field"
        onPointerDown={(e)=>{unlockAudio();e.currentTarget.setPointerCapture(e.pointerId);aim(e);}}
        onPointerMove={(e)=>{if(e.buttons||e.pointerType==='touch')aim(e);}}
@@ -75,7 +80,7 @@ export function PvpArenaPage(){
       <button className="round-btn" aria-label="Вправо" {...hold(1)}><Right/></button>
       <button className="strike-btn" disabled={!canStrike} onPointerDown={(e)=>{if(e.button===0){unlockAudio();engine.current?.strike();}}} onClick={(e)=>{if(e.detail===0)engine.current?.strike();}}><Hammer/><span>БРОСИТЬ ЛОПАТУ</span></button>
      </div>
-     <p className="pvp-tip">Попадание засчитывается только при столкновении в игровом движке.</p>
+     <p className="pvp-tip"><i/> ПОПАДАНИЕ ЗАСЧИТЫВАЕТСЯ ПРИ РЕАЛЬНОМ СТОЛКНОВЕНИИ</p>
     </div>
    </>:<div className="pvp-finish"><h2>{m.result==='win'?'🏆 ПОБЕДА!':m.result==='loss'?'⚔️ ПОРАЖЕНИЕ':'🤝 НИЧЬЯ'}</h2><b className={(m.myEloDelta||0)>=0?'positive':'negative'}>{(m.myEloDelta||0)>0?'+':''}{m.myEloDelta} ELO</b><button className="btn wide pvp-find" onClick={()=>{setM(null);setQ({status:'idle'});setErr('');}}>В МЕНЮ PVP</button></div>}
   </div>}
