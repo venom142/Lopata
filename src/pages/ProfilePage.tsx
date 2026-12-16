@@ -44,6 +44,7 @@ export function ProfilePage() {
   }
   const p = auth.profile;
   const name = [p.firstName, p.lastName].filter(Boolean).join(' ') || p.username || t('playerFallback');
+  const pvpRank = p.pvp.elo >= 1800 ? '👑 ЛЕГЕНДА' : p.pvp.elo >= 1600 ? '💎 АЛМАЗ' : p.pvp.elo >= 1400 ? '🥇 ЗОЛОТО' : p.pvp.elo >= 1200 ? '🥈 СЕРЕБРО' : p.pvp.elo >= 1000 ? '🥉 БРОНЗА' : '🪵 НОВИЧОК';
   const s = p.stats;
   const copy = () => { navigator.clipboard?.writeText(p.id).then(() => toast({ icon: '📋', title: t('copied') })).catch(() => {}); };
   const items: [string, string | number][] = [
@@ -60,6 +61,13 @@ export function ProfilePage() {
         <button className="chip" onClick={copy} title={t('copied')}>{t('playerId')}: <b data-testid="player-id">{p.id}</b></button>
       </div>
       <div className="wallet-card">🪙 <b>{p.coins.toLocaleString()}</b> <span>{t('coins')}</span></div>
+      <div className="pvp-profile-card" data-testid="pvp-profile">
+        <div className="pvp-profile-top"><div><div className="pvp-eyebrow">⚔️ PVP ARENA</div><div className="pvp-rank">{pvpRank}</div></div><div className="pvp-elo"><strong>{p.pvp.elo.toLocaleString()}</strong><span>ELO</span></div></div>
+        <div className="pvp-profile-grid">
+          <div><b>{p.pvp.wins}</b><span>ПОБЕДЫ</span></div><div><b>{p.pvp.losses}</b><span>ПОРАЖЕНИЯ</span></div><div><b>{p.pvp.draws}</b><span>НИЧЬИ</span></div>
+        </div>
+        <div className="pvp-profile-bottom"><span>Матчей: <b>{p.pvp.matchesPlayed}</b></span><span>Лучший ELO: <b>{p.pvp.peakElo.toLocaleString()}</b></span><span>Серия: <b>{p.pvp.winStreak} 🔥</b></span></div>
+      </div>
       <div className="stat-grid" data-testid="stats">
         {items.map(([k, v]) => <div className="stat" key={k}><div className="stat-v">{v}</div><div className="stat-k">{k}</div></div>)}
       </div>
