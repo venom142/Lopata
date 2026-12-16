@@ -17,6 +17,13 @@ export function ProfilePage() {
   const { auth, retry } = useSession();
   const toast = useToast();
   const [busy, setBusy] = useState(false);
+  const [renderFps, setRenderFps] = useState(() => {
+    try { return localStorage.getItem('lopata_render_fps') || '0'; } catch { return '0'; }
+  });
+  const changeRenderFps = (value: string) => {
+    setRenderFps(value);
+    try { localStorage.setItem('lopata_render_fps', value); } catch { /* storage may be unavailable */ }
+  };
 
   const langSwitch = (
     <div className="card">
@@ -74,8 +81,19 @@ export function ProfilePage() {
       <div className="card">
         <div className="row-between"><span>{t('registered')}</span><b>{new Date(p.registeredAt).toLocaleDateString(lang === 'uk' ? 'uk-UA' : lang === 'ru' ? 'ru-RU' : 'en-US', { day: 'numeric', month: 'long', year: 'numeric' })}</b></div>
       </div>
+      <div className="card">
+        <div className="row-between"><div><b>🎮 Частота кадров</b><div className="hint">Ограничение отрисовки игры</div></div>
+          <select aria-label="Частота кадров" value={renderFps} onChange={(e) => changeRenderFps(e.target.value)} className="fps-select">
+            <option value="0">Авто (без лимита)</option>
+            <option value="30">30 FPS</option>
+            <option value="60">60 FPS</option>
+            <option value="90">90 FPS</option>
+            <option value="120">120 FPS</option>
+          </select>
+        </div>
+      </div>
       {langSwitch}
-      {tg() && <button className="btn wide ghost" onClick={closeApp}>← {t('backToTg')}</button>}
+      {tg() && <button className="btn wide ghost" onClick={closeApp}>← {t('backToTg')}</button>
     </section>
   );
 }
