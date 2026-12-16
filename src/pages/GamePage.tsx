@@ -27,7 +27,20 @@ export function GamePage({ active }: { active: boolean }) {
   const [diff, setDiff] = useState<Difficulty>(loadDiff);
   const [diffOpen, setDiffOpen] = useState(false);
   const [sound, setSoundState] = useState(isSoundOn());
+  const [onlinePlayers, setOnlinePlayers] = useState(0);
   const persistent = auth.status === 'ok';
+
+  // Refresh the public live-player count every second for everyone in the game tab.
+  useEffect(() => {
+    if (!active) return;
+    let alive = true;
+    const update = () => api<{ count: number }>('/api/online')
+      .then((r) => { if (alive) setOnlinePlayers(Math.max(0, Number(r.count) || 0)); })
+      .catch(() => {});
+    void update();
+    const timer = window.setInterval(update, 1000);
+    return () => { alive = false; window.clearInterval(timer); };
+  }, [active]);
   const shovelSkin = auth.status === 'ok' ? auth.profile.equippedCosmetics.shovel : 'shovel_basic';
   const characterSkin = auth.status === 'ok' ? auth.profile.equippedCosmetics.character : 'char_basic';
   const backgroundSkin = auth.status === 'ok' ? auth.profile.equippedCosmetics.background : 'bg_basic';
@@ -123,6 +136,7 @@ export function GamePage({ active }: { active: boolean }) {
   return (
     <section className="game">
       <div className="panel">
+        <div className="game-online" role="status" aria-live="polite">🟢 {t('onlinePlayers')}: <b>{onlinePlayers.toLocaleString()}</b></div>
         {auth.status === "ok" && <div className="game-wallet">🪙 {auth.profile.coins.toLocaleString()}</div>}
         <div className="hud" role="status">
           <span>{t('hits')}: <b className="c-green">{counters.hits}</b></span>
