@@ -394,3 +394,109 @@ export async function equipCosmetic(userId: number, itemId: string) {
     return { ok: true, profile: await getProfile(userId) };
   });
 }
+
+
+/* --------------------------------------------------------------- PVP Arena */
+export async function pvpJoinQueue(userId: number) {
+  return tx(async (db) => {
+    await db.query('SELECT pg_advisory_xact_lock(7142026)');
+    const active = await db.query(
+      "SELECT id FROM pvp_matches WHERE status='active' AND (player1_id=$1 OR player2_id=$1) ORDER BY started_at DESC LIMIT 1",
+      [userId]);
+    if (active.rowCount) return { status: 'matched', matchId: active.rows[0].id };
+    await db.query('INSERT INTO pvp_stats(user_id) VALUES($1) ON CONFLICT DO NOTHING', [userId]);
+    const opponent = await db.query(
+      "SELECT q.user_id FROM pvp_queue q JOIN pvp_stats ps ON ps.user_id=q.user_id WHERE q.user_id<>$1 AND q.joined_at>now()-interval '3 minutes' ORDER BY q.joined_at ASC LIMIT 1 FOR UPDATE OF q",
+      [userId]);
+    if (!opponent.rowCount) {
+      await db.query('INSERT INTO pvp_queue(user_id) VALUES($1) ON CONFLICT(user_id) DO UPDATE SET joined_at=now()', [userId]);
+      return { status: 'searching' };
+    }
+    const otherId = Number(opponent.rows[0].user_id);
+    await db.query('DELETE FROM pvp_queue WHERE user_id IN ($1,$2)', [userId, otherId]);
+    const match = await db.query(
+      "INSERT INTO pvp_matches(player1_id,player2_id) VALUES($1,$2) RETURNING id,started_at,ends_at",
+      [otherId,userId]);
+    return { status: 'matched', matchId: match.rows[0].id };
+  });
+}
+
+export async function pvpCancelQueue(userId: number) {
+  await pool.query('DELETE FROM pvp_queue WHERE user_id=$1', [userId]);
+  return { ok: true };
+}
+
+async function pvpFinishIfDue(db: PoolClient, matchId: string) {
+  const row = await db.query('SELECT * FROM pvp_matches WHERE id=$1 FOR UPDATE', [matchId]);
+  if (!row.rowCount) throw new ApiError(404,'pvp_match_not_found');
+  const m = row.rows[0];
+  if (m.status !== 'active') return m;
+  if (new Date(m.ends_at).getTime() > Date.now()) return m;
+  if (Number(m.hits1) === Number(m.hits2)) {
+    const rounds = Number(m.overtime_rounds) + 1;
+    await db.query("UPDATE pvp_matches SET overtime_rounds=$2,ends_at=now()+interval '30 seconds' WHERE id=$1", [matchId,rounds]);
+    return (await db.query('SELECT * FROM pvp_matches WHERE id=$1',[matchId])).rows[0];
+  }
+  const p1=Number(m.player1_id), p2=Number(m.player2_id);
+  const h1=Number(m.hits1), h2=Number(m.hits2);
+  const winner=h1>h2?p1:p2, loser=winner===p1?p2:p1;
+  const stats=await db.query('SELECT user_id,elo,matches_played FROM pvp_stats WHERE user_id=ANY($1::bigint[]) FOR UPDATE',[[p1,p2]]);
+  const s1=stats.rows.find(x=>Number(x.user_id)===p1) || {elo:1000,matches_played:0};
+  const s2=stats.rows.find(x=>Number(x.user_id)===p2) || {elo:1000,matches_played:0};
+  const expected1=1/(1+Math.pow(10,(Number(s2.elo)-Number(s1.elo))/400));
+  const expected2=1-expected1;
+  const margin=Math.min(1.5,1+Math.min(0.5,Math.abs(h1-h2)/20));
+  const k1=Number(s1.matches_played)<10?40:32, k2=Number(s2.matches_played)<10?40:32;
+  const score1=winner===p1?1:0, score2=1-score1;
+  const d1=Math.max(-60,Math.round(k1*margin*(score1-expected1)));
+  const d2=Math.max(-60,Math.round(k2*margin*(score2-expected2)));
+  await db.query("INSERT INTO pvp_stats(user_id) VALUES($1),($2) ON CONFLICT DO NOTHING",[p1,p2]);
+  await db.query(
+    `UPDATE pvp_stats SET elo=GREATEST(0,elo+$2),peak_elo=GREATEST(peak_elo,GREATEST(0,elo+$2)),
+      wins=wins+$3,losses=losses+$4,draws=draws+0,matches_played=matches_played+1,
+      win_streak=CASE WHEN $3=1 THEN win_streak+1 ELSE 0 END,
+      best_win_streak=GREATEST(best_win_streak,CASE WHEN $3=1 THEN win_streak+1 ELSE 0 END),updated_at=now()
+      WHERE user_id=$1`,
+    [p1,d1,winner===p1?1:0,winner===p2?1:0]);
+  await db.query(
+    `UPDATE pvp_stats SET elo=GREATEST(0,elo+$2),peak_elo=GREATEST(peak_elo,GREATEST(0,elo+$2)),
+      wins=wins+$3,losses=losses+$4,draws=draws+0,matches_played=matches_played+1,
+      win_streak=CASE WHEN $3=1 THEN win_streak+1 ELSE 0 END,
+      best_win_streak=GREATEST(best_win_streak,CASE WHEN $3=1 THEN win_streak+1 ELSE 0 END),updated_at=now()
+      WHERE user_id=$1`,
+    [p2,d2,winner===p2?1:0,winner===p1?1:0]);
+  await db.query("UPDATE pvp_matches SET status='finished',winner_id=$2,elo_delta1=$3,elo_delta2=$4,finished_at=now() WHERE id=$1",
+    [matchId,winner,d1,d2]);
+  return (await db.query('SELECT * FROM pvp_matches WHERE id=$1',[matchId])).rows[0];
+}
+
+export async function pvpMatchState(userId: number, matchId: string) {
+  if (!/^[0-9a-f-]{36}$/i.test(matchId)) throw new ApiError(400,'bad_match_id');
+  return tx(async db=>{
+    const r=await db.query('SELECT * FROM pvp_matches WHERE id=$1 AND (player1_id=$2 OR player2_id=$2) FOR UPDATE',[matchId,userId]);
+    if(!r.rowCount) throw new ApiError(404,'pvp_match_not_found');
+    const m=await pvpFinishIfDue(db,matchId);
+    const one=Number(m.player1_id)===userId;
+    return {matchId:m.id,status:m.status,startedAt:m.started_at,endsAt:m.ends_at,overtimeRounds:Number(m.overtime_rounds),
+      myHits:Number(one?m.hits1:m.hits2),opponentHits:Number(one?m.hits2:m.hits1),
+      myEloDelta: m.status==='finished'?Number(one?m.elo_delta1:m.elo_delta2):null,
+      result:m.status==='finished'?(Number(m.winner_id)===userId?'win':'loss'):null};
+  });
+}
+
+export async function pvpRegisterHit(userId:number,matchId:string) {
+  if(!/^[0-9a-f-]{36}$/i.test(matchId)) throw new ApiError(400,'bad_match_id');
+  return tx(async db=>{
+    const r=await db.query('SELECT * FROM pvp_matches WHERE id=$1 AND (player1_id=$2 OR player2_id=$2) FOR UPDATE',[matchId,userId]);
+    if(!r.rowCount) throw new ApiError(404,'pvp_match_not_found');
+    const m=await pvpFinishIfDue(db,matchId);
+    if(m.status!=='active') throw new ApiError(409,'pvp_finished');
+    const one=Number(m.player1_id)===userId;
+    const last=one?m.last_hit1_at:m.last_hit2_at;
+    if(last && Date.now()-new Date(last).getTime()<350) throw new ApiError(429,'pvp_too_fast');
+    const col=one?'hits1':'hits2', lastCol=one?'last_hit1_at':'last_hit2_at';
+    const updated=await db.query(`UPDATE pvp_matches SET ${col}=${col}+1,${lastCol}=now() WHERE id=$1 RETURNING hits1,hits2`,[matchId]);
+    return {ok:true,myHits:Number(one?updated.rows[0].hits1:updated.rows[0].hits2),
+      opponentHits:Number(one?updated.rows[0].hits2:updated.rows[0].hits1)};
+  });
+}
