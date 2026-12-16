@@ -4,7 +4,7 @@ import { useT } from '../i18n';
 import { useSession } from '../session';
 import { Avatar } from '../ui/Avatar';
 
-type Sort = 'hits' | 'streak' | 'accuracy';
+type Sort = 'hits' | 'streak' | 'accuracy' | 'pvp';
 const pct = (a: number) => (a * 100).toFixed(1).replace(/\.0$/, '') + '%';
 const MEDAL = ['🥇', '🥈', '🥉'];
 const formatPlayTime = (ms: number, t: (k: any) => string) => {
@@ -15,7 +15,7 @@ const formatPlayTime = (ms: number, t: (k: any) => string) => {
 };
 
 function metric(r: LbRow, sort: Sort) {
-  return sort === 'hits' ? r.hits : sort === 'streak' ? r.bestStreak : pct(r.accuracy);
+  return sort === 'pvp' ? r.elo.toLocaleString() : sort === 'hits' ? r.hits : sort === 'streak' ? r.bestStreak : pct(r.accuracy);
 }
 
 function Row({ r, sort }: { r: LbRow; sort: Sort }) {
@@ -28,10 +28,10 @@ function Row({ r, sort }: { r: LbRow; sort: Sort }) {
       <div className="lb-main">
         <div className="lb-name">{r.name}</div>
         <div className="lb-sub">
-          {sort !== 'hits' && <span>{t('hits')} {r.hits}</span>}
+          {sort === 'pvp' ? <><span>🏆 {r.wins} побед</span><span>Матчей {r.matchesPlayed}</span></> : <>{sort !== 'hits' && <span>{t('hits')} {r.hits}</span>}
           {sort !== 'streak' && <span>{t('streak')} {r.bestStreak}</span>}
-          {sort !== 'accuracy' && <span>{pct(r.accuracy)}</span>}
-          <span>⏱ {formatPlayTime(r.playTimeMs,t)}</span>
+          {sort !== 'pvp' && <><>{sort !== 'accuracy' && <span>{pct(r.accuracy)}</span>}</> <span>⏱ {formatPlayTime(r.playTimeMs,t)}</span></>}
+          </>}
         </div>
       </div>
       <div className="lb-score">{metric(r, sort)}</div>
@@ -59,7 +59,7 @@ export function LeaderboardPage() {
     return () => { window.clearInterval(timer); document.removeEventListener('visibilitychange', refreshOnFocus); };
   }, [load, auth.status]);
 
-  const tabs: [Sort, string][] = [['hits', t('sortHits')], ['streak', t('sortStreak')], ['accuracy', t('sortAccuracy')]];
+  const tabs: [Sort, string][] = [['hits', t('sortHits')], ['streak', t('sortStreak')], ['accuracy', t('sortAccuracy')], ['pvp', '⚔️ PVP ELO']];
   const me = data?.me;
   const meInList = me && me.rank <= 100;
 
@@ -72,6 +72,7 @@ export function LeaderboardPage() {
         ))}
       </div>
       {sort === 'accuracy' && data && <p className="hint">{t('accuracyNote')}</p>}
+      {sort === 'pvp' && data && <p className="hint">Рейтинг PVP: игроки отсортированы по ELO. Учитываются только сыгравшие хотя бы один матч.</p>}
       {err && <div className="empty">{t('error')} <button className="link" onClick={load}>{t('retry')}</button></div>}
       {!data && !err && <div className="empty"><div className="spinner" /></div>}
       {data && data.top.length === 0 && <div className="empty">{t('empty')}</div>}
