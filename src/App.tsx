@@ -8,7 +8,7 @@ import { ProfilePage } from './pages/ProfilePage';
 import { AchievementsPage } from './pages/AchievementsPage';
 import { ShopPage } from './pages/ShopPage';
 import { BonusPage } from './pages/BonusPage';
-import { PvpPage } from './pages/PvpPage';
+import { PvpArenaPage } from './pages/PvpArenaPage';
 
 type Tab = 'game' | 'pvp' | 'shop' | 'rating' | 'profile' | 'ach' | 'bonuses';
 const NAV: { id: Tab; icon: string; label: Key }[] = [
@@ -43,8 +43,8 @@ export function App() {
     <div className="app">
       <main>
         <div className={'tab' + (tab === 'game' ? ' show' : '')}><GamePage active={tab === 'game'} /></div>
-        {tab === 'pvp' && <PvpPage />}
-        {tab === 'shop' && <ShopPage />}}
+        {tab === 'pvp' && <PvpArenaPage />}
+        {tab === 'shop' && <ShopPage />}
         {tab === 'rating' && <LeaderboardPage />}
         {tab === 'profile' && <ProfilePage />}
         {tab === 'ach' && <AchievementsPage />}
