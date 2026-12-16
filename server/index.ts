@@ -66,10 +66,10 @@ async function api(req: http.IncomingMessage, res: http.ServerResponse, url: URL
     return send(res, 200, { ok: true });
   }
 
-  // Public live-player counter: count distinct players with a fresh, unpaused game session.
+  // Public live-player counter: unique authenticated app sessions, independent of game rounds or pause state.
   if (route === 'GET /api/online') {
     const r = await pool.query(
-      "SELECT COUNT(DISTINCT user_id)::int AS count FROM rounds WHERE status='active' AND paused_at IS NULL AND last_activity_at > now() - interval '20 seconds'"
+      "SELECT COUNT(*)::int AS count FROM users WHERE last_seen_at > now() - interval '20 seconds'"
     );
     return send(res, 200, { count: Number(r.rows[0]?.count || 0) });
   }
@@ -91,6 +91,12 @@ async function api(req: http.IncomingMessage, res: http.ServerResponse, url: URL
 
   const uid = userFrom(req, body);
   if (!rateLimit('u:' + uid, 25, 60)) throw new svc.ApiError(429, 'rate_limited');
+
+  // App presence heartbeat; works from every tab and while the game is paused.
+  if (route === 'POST /api/presence') {
+    await pool.query('UPDATE users SET last_seen_at=now() WHERE id=$1', [uid]);
+    return send(res, 200, { ok: true });
+  }
 
   if (route === 'GET /api/event') {
     const r = await pool.query("SELECT event_key, starts_at, ends_at, GREATEST(0, FLOOR(EXTRACT(EPOCH FROM (ends_at-now()))))::int AS remaining_seconds FROM admin_events WHERE id=1 AND ends_at>now()");
