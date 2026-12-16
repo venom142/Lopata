@@ -24,7 +24,7 @@ export function PvpArenaPage(){
  const canvasRef=useRef<HTMLCanvasElement>(null);
  const engine=useRef<GameEngine|null>(null);
  const p=auth.status==='ok'?auth.profile:null;
- const load=useCallback(async(id:string)=>{try{setM(await api<M>('/api/pvp/match?id='+encodeURIComponent(id)));setQ({status:'matched',matchId:id});}catch(e:any){setErr(e?.code||t('pvpLoadError'));}},[]);
+ const load=useCallback(async(id:string)=>{try{setM(await api<M>('/api/pvp/match?id='+encodeURIComponent(id)));setQ({status:'matched',matchId:id});}catch(e:any){setErr(e?.code||t('pvpLoadError'));}},[t]);
  const poll=useCallback(async()=>{try{const v=await api<Q>('/api/pvp/queue');setQ(v);if(v.status==='matched'&&v.matchId)await load(v.matchId);}catch{}},[load]);
  useEffect(()=>{if(!p)return;void poll();const t=window.setInterval(()=>void poll(),1800);return()=>window.clearInterval(t);},[p,poll]);
  useEffect(()=>{if(!m||m.status!=='active')return;const t=window.setInterval(()=>void load(m.matchId),900);return()=>window.clearInterval(t);},[m?.matchId,m?.status,load]);
@@ -43,7 +43,7 @@ export function PvpArenaPage(){
   eng.setCosmetics(p.equippedCosmetics.shovel,p.equippedCosmetics.character,p.equippedCosmetics.background);
   void eng.newRound('hard');
   return()=>{eng.destroy();if(engine.current===eng)engine.current=null;};
- },[m?.matchId,m?.status,p?.id]);
+ },[m?.matchId,m?.status,p?.id,t]);
  const join=async()=>{setBusy(true);setErr('');try{const v=await api<Q>('/api/pvp/queue/join',{});setQ(v);if(v.matchId)await load(v.matchId);}catch(e:any){setErr(e?.code||t('pvpSearchError'));}finally{setBusy(false);}};
  const cancel=async()=>{setBusy(true);try{await api('/api/pvp/queue/cancel',{});setQ({status:'idle'});}catch(e:any){setErr(e?.code||t('error'));}finally{setBusy(false);}};
  const hold=(dir:-1|1)=>({
@@ -70,7 +70,7 @@ export function PvpArenaPage(){
    <div className="pvp-scoreboard">
     <div className="pvp-score-side mine"><small>{t('pvpMyHits')}</small><b>{m.myHits}</b><span>{t('pvpYou')}</span></div>
     <div className="pvp-versus">VS</div>
-    <div className="pvp-score-side"><small>{t('pvpOpponentHits')}</small><b>{m.opponentHits}</b><span>СОПЕРНИК</span></div>
+    <div className="pvp-score-side"><small>{t('pvpOpponentHits')}</small><b>{m.opponentHits}</b><span>{t('pvpOpponent')}</span></div>
    </div>
    <div className="pvp-score-track"><i style={{width:(m.myHits+m.opponentHits?Math.round(m.myHits/(m.myHits+m.opponentHits)*100):50)+'%'}}/></div>
    {m.status==='active'?<>
@@ -83,8 +83,8 @@ export function PvpArenaPage(){
       {phase==='loading'&&<div className="overlay"><div className="spinner"/><span>{t('pvpArenaLoading')}</span></div>}
      </div>
      <div className="controls pvp-controls">
-      <button className="round-btn" aria-label="Влево" {...hold(-1)}><Left/></button>
-      <button className="round-btn" aria-label="Вправо" {...hold(1)}><Right/></button>
+      <button className="round-btn" aria-label={t("left")} {...hold(-1)}><Left/></button>
+      <button className="round-btn" aria-label={t("right")} {...hold(1)}><Right/></button>
       <button className="strike-btn" disabled={!canStrike} onPointerDown={(e)=>{if(e.button===0){unlockAudio();engine.current?.strike();}}} onClick={(e)=>{if(e.detail===0)engine.current?.strike();}}><Hammer/><span>{t('pvpThrow')}</span></button>
      </div>
      <p className="pvp-tip"><i/> {t('pvpRealHit')}</p>
