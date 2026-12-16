@@ -6,7 +6,7 @@ import { unlockAudio } from '../game/audio';
 import { Hammer, Left, Right } from '../ui/Icons';
 
 type Q={status:'idle'|'searching'|'matched';matchId?:string};
-type M={matchId:string;status:'active'|'finished';endsAt:string;overtimeRounds:number;myHits:number;opponentHits:number;myEloDelta:number|null;result:'win'|'loss'|null};
+type M={matchId:string;status:'active'|'finished';endsAt:string;overtimeRounds:number;myHits:number;opponentHits:number;opponent:{name:string;username:string|null;photoUrl:string|null;elo:number};myEloDelta:number|null;result:'win'|'loss'|null};
 const rank=(e:number)=>e>=1800?'👑 ЛЕГЕНДА':e>=1600?'💎 АЛМАЗ':e>=1400?'🥇 ЗОЛОТО':e>=1200?'🥈 СЕРЕБРО':e>=1000?'🥉 БРОНЗА':'🪵 НОВИЧОК';
 const left=(d:string)=>Math.max(0,Math.ceil((new Date(d).getTime()-Date.now())/1000));
 
@@ -60,6 +60,11 @@ export function PvpArenaPage(){
   {!m&&<div className="pvp-search card"><div className="pvp-orb">⚔️</div><h2>{q.status==='searching'?'ИЩЕМ СОПЕРНИКА':'ГОТОВ К ДУЭЛИ?'}</h2><p>{q.status==='searching'?'Подбираем второго игрока. Оставь экран открытым.':'Найди соперника и сыграй в оригинальную Лопату.'}</p>{q.status==='searching'?<><div className="pvp-pulse"><i/><i/><i/></div><button className="btn wide ghost" disabled={busy} onClick={cancel}>Отменить поиск</button></>:<button className="btn wide pvp-find" disabled={busy} onClick={join}>{busy?'Подключаемся…':'⚔️ НАЙТИ СОПЕРНИКА'}</button>}</div>}
   {m&&<div className="pvp-battle card">
    <div className="pvp-match-head"><span><i className="pvp-live-dot"/> {m.overtimeRounds?'ДОПОЛНИТЕЛЬНОЕ ВРЕМЯ':'ДУЭЛЬ • 1 НА 1'}</span><b>{m.status==='active'?String(Math.floor(remain/60)).padStart(2,'0')+':'+String(remain%60).padStart(2,'0'):'ФИНИШ'}</b></div>
+   <div className="pvp-opponent-card">
+    <div className="pvp-opponent-avatar">{m.opponent.photoUrl?<img src={m.opponent.photoUrl} alt="" referrerPolicy="no-referrer"/>:<span>👤</span>}</div>
+    <div className="pvp-opponent-info"><small>ТЫ ИГРАЕШЬ ПРОТИВ</small><b>{m.opponent.name}</b><span>{m.opponent.username?'@'+m.opponent.username:'СОПЕРНИК'} · {rank(m.opponent.elo)}</span></div>
+    <div className="pvp-opponent-rating"><b>{m.opponent.elo.toLocaleString()}</b><small>ELO</small></div>
+   </div>
    <div className="pvp-scoreboard">
     <div className="pvp-score-side mine"><small>ТВОИ ПОПАДАНИЯ</small><b>{m.myHits}</b><span>ТЫ</span></div>
     <div className="pvp-versus">VS</div>
