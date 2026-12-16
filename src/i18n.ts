@@ -84,7 +84,7 @@ const uk = {
   achievementsTitle: 'Досягнення',
   unlocked: 'Відкрито',
   newAch: 'Нове досягнення',
-  first_hit: 'Перве влучання',
+  first_hit: 'Перше влучання',
   first_hit_d: 'Влучити вперше',
   hits_10: 'Початківець',
   hits_10_d: 'Зробити 10 влучань',
