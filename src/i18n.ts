@@ -467,6 +467,7 @@ const uk = {
   fpsSmooth: "Плавно",
   fpsVerySmooth: "Дуже плавно",
   fpsMax: "Максимальне обмеження",
+  fpsNoLimit: "Без обмеження",
   playerFallback: 'Гравець',
 };
 const ru: typeof uk = {
@@ -934,6 +935,7 @@ const ru: typeof uk = {
   fpsSmooth: "Плавно",
   fpsVerySmooth: "Очень плавно",
   fpsMax: "Максимальный лимит",
+  fpsNoLimit: "Без ограничения",
   playerFallback: 'Игрок',
 };
 
@@ -1406,6 +1408,7 @@ const en: typeof uk = {
   fpsSmooth: "Smooth",
   fpsVerySmooth: "Very smooth",
   fpsMax: "Maximum cap",
+  fpsNoLimit: "No limit",
   playerFallback: 'Player',
 };
 
