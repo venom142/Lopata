@@ -54,7 +54,7 @@ export function App() {
         {NAV.map((n) => (
           <button key={n.id} className={tab === n.id ? 'on' : ''} aria-current={tab === n.id} data-testid={'nav-' + n.id}
             onClick={() => { if (tab !== n.id) { haptic('select'); setTab(n.id); } }}>
-            <span className="nav-icon">{n.icon}</span><span className="nav-label">{t(n.label)}</span>
+            <span className="nav-icon">{n.icon}</span><span className="nav-label">{n.id === 'pvp' ? 'PVP' : t(n.label)}</span>
           </button>
         ))}
       </nav>
