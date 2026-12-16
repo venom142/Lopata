@@ -98,7 +98,7 @@ export function ProfilePage() {
         {fpsMenuOpen && (
           <div role="group" aria-label="Частота кадров" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginTop: 14 }}>
             {[
-              { value: '0', label: t('fpsAuto'), detail: t('fpsDescription') },
+              { value: '0', label: t('fpsAuto'), detail: t('fpsNoLimit') },
               { value: '30', label: '30 FPS', detail: t('fpsBattery') },
               { value: '60', label: '60 FPS', detail: t('fpsSmooth') },
               { value: '90', label: '90 FPS', detail: t('fpsVerySmooth') },
