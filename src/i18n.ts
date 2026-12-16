@@ -457,6 +457,9 @@ const uk = {
   pvpWins: "wins",
   pvpMatches: "Matches",
   pvpRatingHint: "PVP ranking: players are sorted by ELO. Only players who have played at least one match are included.",
+  pvpWinsLabel: "Перемог",
+  pvpMatchesLabel: "Матчів",
+  pvpLeaderboardHint: "Рейтинг PVP: гравці відсортовані за ELO. Враховуються лише ті, хто зіграв хоча б один матч.",
   playerFallback: 'Гравець',
 };
 const ru: typeof uk = {
@@ -914,6 +917,9 @@ const ru: typeof uk = {
   pvpWins: "wins",
   pvpMatches: "Matches",
   pvpRatingHint: "PVP ranking: players are sorted by ELO. Only players who have played at least one match are included.",
+  pvpWinsLabel: "Побед",
+  pvpMatchesLabel: "Матчей",
+  pvpLeaderboardHint: "Рейтинг PVP: игроки отсортированы по ELO. Учитываются только сыгравшие хотя бы один матч.",
   playerFallback: 'Игрок',
 };
 
@@ -1376,6 +1382,9 @@ const en: typeof uk = {
   pvpWins: "wins",
   pvpMatches: "Matches",
   pvpRatingHint: "PVP ranking: players are sorted by ELO. Only players who have played at least one match are included.",
+  pvpWinsLabel: "Wins",
+  pvpMatchesLabel: "Matches",
+  pvpLeaderboardHint: "PVP ranking: players are sorted by ELO. Only players who have played at least one match are included.",
   playerFallback: 'Player',
 };
 
