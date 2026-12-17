@@ -4,12 +4,12 @@ export interface PvpStats {
   winStreak: number; bestWinStreak: number;
 }
 export interface Profile {
-  id: string; referralCode?: string; firstName: string; lastName: string | null; username: string | null; photoUrl: string | null;
+  id: string; titles: {id:string;label:string}[]; selectedTitle: string|null; referralCode?: string; firstName: string; lastName: string | null; username: string | null; photoUrl: string | null;
   language: string | null; registeredAt: string; stats: Stats; pvp: PvpStats; achievements: { code: string; unlockedAt: string }[];
   coins: number; ownedCosmetics: string[]; equippedCosmetics: { shovel: string; character: string; background: string };
 }
 export interface LbRow {
-  rank: number; id: string; name: string; username: string | null; photoUrl: string | null;
+  rank: number; id: string; name: string; title: string|null; username: string | null; photoUrl: string | null;
   hits: number; misses: number; bestStreak: number; accuracy: number; playTimeMs: number; isMe: boolean;
   elo: number; wins: number; losses: number; draws: number; matchesPlayed: number;
 }
