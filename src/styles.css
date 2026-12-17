@@ -907,3 +907,14 @@ main { padding-bottom: calc(var(--nav-h) + 16px + env(safe-area-inset-bottom, 0p
 .cosmetic-rarity.rarity-epic{color:#c69aff;border-color:rgba(168,105,255,.38);background:rgba(168,105,255,.10)}
 .cosmetic-rarity.rarity-legendary{color:#ffc56d;border-color:rgba(255,174,65,.42);background:rgba(255,174,65,.10)}
 .cosmetic-rarity.rarity-mythic{color:#ff8fbd;border-color:rgba(255,91,164,.45);background:linear-gradient(100deg,rgba(255,91,164,.12),rgba(139,100,255,.12))}
+
+
+/* Private friend-duel invitation panel */
+.pvp-friend-box{display:grid;gap:9px;margin-top:14px;padding:12px;border-radius:14px;background:rgba(9,15,19,.32);border:1px solid rgba(205,239,128,.18);text-align:left}
+.pvp-friend-box>b{font-size:10px;letter-spacing:1px;color:#d9ef9b}
+.pvp-invite-code{display:grid;gap:7px;padding:10px;border-radius:11px;background:rgba(202,246,112,.08);border:1px dashed rgba(202,246,112,.42)}
+.pvp-invite-code>span{font-size:11px;color:#c9d4c0}.pvp-invite-code strong{font-size:21px;letter-spacing:3px;color:#e4f6a8}
+.pvp-invite-code small{font-size:10px;line-height:1.4;color:#aab7ae}
+.pvp-accept-invite{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px}
+.pvp-accept-invite input{width:100%;min-width:0;box-sizing:border-box;border:1px solid #465650;border-radius:11px;padding:11px 9px;background:#141d22;color:#f4f7ed;font-weight:900;letter-spacing:1.5px;text-align:center}
+.pvp-accept-invite .btn{padding:9px 12px;white-space:nowrap}
