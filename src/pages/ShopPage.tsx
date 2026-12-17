@@ -6,7 +6,7 @@ import { useT, type Key } from '../i18n';
 import { useToast } from '../ui/Toasts';
 import { CosmeticArt } from '../ui/CosmeticArt';
 
-export function ShopPage() {
+export function ShopPage({ onBuyCoins }: { onBuyCoins: () => void }) {
   const { auth, refreshProfile } = useSession();
   const { t } = useT();
   const toast = useToast();
@@ -32,7 +32,7 @@ export function ShopPage() {
   const eventItems = COSMETICS.filter((item) => item.id.startsWith('event_'));
   return <section className="page shop-page">
     <h1>🛒 {t('shopTitle')}</h1>
-    <div className="wallet-card">🪙 <b>{profile.coins.toLocaleString()}</b> <span>{t('coins')}</span></div>
+    <div className="wallet-card">🪙 <b>{profile.coins.toLocaleString()}</b> <span>{t('coins')}</span><button type="button" className="wallet-plus" aria-label="Купить монеты" title="Купить монеты" onClick={onBuyCoins}>+</button></div>
     {(eventActive || eventItems.some(item=>profile.ownedCosmetics.includes(item.id))) && <section className="shop-section"><h2>🔥 {t('eventShop')} · {eventActive ? t('eventModeShop') : t('eventModeOwned')}</h2><div className="shop-grid">{eventItems.filter(item=>eventActive || profile.ownedCosmetics.includes(item.id)).map(item=>{const owned=profile.ownedCosmetics.includes(item.id);const equipped=profile.equippedCosmetics[item.category]===item.id;return <article className={'shop-item'+(equipped?' equipped':'')} key={item.id}><div className={'shop-preview '+item.id}><span className="background-icon">{item.icon}</span></div><b>{item.icon} {t(item.nameKey as Key)}</b><span className="shop-bonus">+50% {t('shopCoinBonus')}</span>{equipped?<button className="shop-action selected" disabled>{t('selected')}</button>:owned?<button className="shop-action" disabled={!!busy} onClick={()=>void act(item.id,'equip')}>{t('wear')}</button>:eventActive?<button className="shop-action" disabled={!!busy} onClick={()=>void act(item.id,'buy')}>🪙 {item.price.toLocaleString()}</button>:null}</article>})}</div></section>}
     {categories.map((category) => <section className="shop-section" key={category}>
       <h2>{category === 'shovel' ? t('shopShovels') : t('shopBackgrounds')}</h2>
