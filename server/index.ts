@@ -138,6 +138,12 @@ async function api(req: http.IncomingMessage, res: http.ServerResponse, url: URL
     return send(res,200,{profile:await svc.equipTitle(uid,titleId)});
   }
 
+  if (route === 'POST /api/pvp/invite/create') {
+    return send(res,200,await svc.pvpCreateInvite(uid));
+  }
+  if (route === 'POST /api/pvp/invite/accept') {
+    return send(res,200,await svc.pvpAcceptInvite(uid,String(body.code||'')));
+  }
   if (route === 'POST /api/pvp/queue/join') {
     return send(res, 200, await svc.pvpJoinQueue(uid));
   }
