@@ -1,10 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useT, type Lang } from '../i18n';
 import { useSession } from '../session';
 import { Avatar } from '../ui/Avatar';
 import { closeApp, tg } from '../telegram';
 import { useToast } from '../ui/Toasts';
-import { api, ApiError } from '../api';
+import { api, ApiError, type PvpHistoryMatch } from '../api';
 
 const formatPlayTime = (ms: number, t: (k: any) => string) => {
   const totalMinutes = Math.floor(Math.max(0, ms) / 60000);
@@ -18,6 +18,9 @@ export function ProfilePage() {
   const { auth, retry, refreshProfile } = useSession();
   const toast = useToast();
   const [busy, setBusy] = useState(false);
+  const [pvpHistory,setPvpHistory]=useState<PvpHistoryMatch[]>([]);
+  const [historyLoading,setHistoryLoading]=useState(false);
+  useEffect(()=>{if(auth.status!=='ok')return;let live=true;setHistoryLoading(true);api<{matches:PvpHistoryMatch[]}>('/api/pvp/history').then(r=>{if(live)setPvpHistory(r.matches)}).catch(()=>{}).finally(()=>{if(live)setHistoryLoading(false)});return()=>{live=false}},[auth.status]);
   const [titleBusy, setTitleBusy] = useState(false);
   const [donateBusy, setDonateBusy] = useState(false);
   const [fpsMenuOpen, setFpsMenuOpen] = useState(false);
@@ -109,6 +112,16 @@ export function ProfilePage() {
           <div><b>{p.pvp.wins}</b><span>ПОБЕДЫ</span></div><div><b>{p.pvp.losses}</b><span>ПОРАЖЕНИЯ</span></div><div><b>{p.pvp.draws}</b><span>НИЧЬИ</span></div>
         </div>
         <div className="pvp-profile-bottom"><span>Матчей: <b>{p.pvp.matchesPlayed}</b></span><span>Лучший ELO: <b>{p.pvp.peakElo.toLocaleString()}</b></span><span>Серия: <b>{p.pvp.winStreak} 🔥</b></span></div>
+      </div>
+      <div className="card" data-testid="pvp-history">
+        <div className="row-between"><b>📊 ИСТОРИЯ PVP</b><span className="muted">{pvpHistory.length} матчей</span></div>
+        {historyLoading?<p className="hint">Загружаем историю…</p>:pvpHistory.length===0?<p className="hint">Здесь появятся завершённые дуэли.</p>:
+          <div style={{display:'grid',gap:8,marginTop:12}}>
+            {pvpHistory.map(match=><div key={match.id} style={{display:'grid',gridTemplateColumns:'minmax(0,1fr) auto',gap:8,alignItems:'center',padding:'10px',borderRadius:11,background:'rgba(255,255,255,.035)',border:'1px solid var(--line)'}}>
+              <div style={{minWidth:0,display:'grid',gap:3}}><b style={{overflowWrap:'anywhere'}}>{match.opponent}</b><span className="hint">{match.myHits} : {match.opponentHits} · {new Date(match.finishedAt).toLocaleDateString()}</span></div>
+              <div style={{textAlign:'right',fontWeight:900,color:match.result==='win'?'#9bd66e':match.result==='loss'?'#ef8585':'var(--muted)'}}>{match.result==='win'?'ПОБЕДА':match.result==='loss'?'ПОРАЖЕНИЕ':'НИЧЬЯ'}<div style={{fontSize:12}}>{match.eloDelta>0?'+':''}{match.eloDelta} ELO</div></div>
+            </div>)}
+          </div>}
       </div>
       <div className="card" data-testid="player-titles">
         <div className="row-between"><b>🏷️ МОИ ТИТУЛЫ</b><span className="muted">{p.titles.length} открыто</span></div>

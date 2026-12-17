@@ -230,10 +230,12 @@ export class GameEngine {
     if (p.hit) {
       this.hooks.onPvpHit?.();
       if (this.eventMode) playEventHit(); else sfx.hit(); haptic('hit');
-      this.flash = { color: 'rgba(255,196,40,0.55)', until: p.impactT + 320 };
+      const skinFx:Record<string,string[]>={shovel_gold:['#fff0a3','#ffc928','#ffb52e'],shovel_neon:['#bafff5','#18d9c9','#44ffe5'],shovel_ice:['#e5f8ff','#8bd9ff','#b9e8ff'],shovel_lava:['#ffd07a','#e84a20','#ff6b35'],shovel_crystal:['#f2eaff','#a98aff','#d9c8ff'],shovel_toxic:['#e4ff9a','#85d92b','#c8ff42'],shovel_galaxy:['#e5caff','#754bd1','#c58aff'],shovel_diamond:['#ffffff','#a9f0ff','#d9ffff']};
+      const fx=skinFx[this.shovelSkin]||['#ff5d73','#ffd23f','#5be37d'];
+      this.flash = { color: fx[1]+'88', until: p.impactT + 320 };
       this.stunUntil = p.impactT + 600;
-      this.text(gx, 120, this.hooks.translate('canvasHit'), '#ffd23f', 21);
-      const cols = ['#ff5d73', '#ffd23f', '#5be37d', '#ffffff', '#ff9f43', '#4fc3f7'];
+      this.text(gx, 120, this.hooks.translate('canvasHit'), fx[0], 21);
+      const cols = fx;
       const particleCount = document.documentElement.classList.contains('platform-android') ? 16 : 26;
       for (let i = 0; i < particleCount; i++) this.spawn(gx, FEET_Y - 4, (Math.random() - 0.5) * 0.28, -0.05 - Math.random() * 0.2, cols[i % cols.length], 2 + Math.random() * 2, 600 + Math.random() * 300, 0.0006);
     } else {

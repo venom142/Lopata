@@ -31,7 +31,7 @@ function Row({ r, sort }: { r: LbRow; sort: Sort }) {
         <div className="lb-sub">
           {sort === 'pvp' ? <><span>🏆 {r.wins} побед</span><span>Матчей {r.matchesPlayed}</span></> : <>{sort !== 'hits' && <span>{t('hits')} {r.hits}</span>}
           {sort !== 'streak' && <span>{t('streak')} {r.bestStreak}</span>}
-          {sort !== 'pvp' && <><>{sort !== 'accuracy' && <span>{pct(r.accuracy)}</span>}</> <span>⏱ {formatPlayTime(r.playTimeMs,t)}</span></>}
+          {sort !== 'accuracy' && <span>{pct(r.accuracy)}</span>} <span>⏱ {formatPlayTime(r.playTimeMs,t)}</span>
           </>}
         </div>
       </div>

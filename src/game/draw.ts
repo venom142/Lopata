@@ -245,6 +245,9 @@ export function drawScene(g: CanvasRenderingContext2D, bg: HTMLCanvasElement, s:
 
   drawTarget(g, s.target, s.characterSkin);
   if (eventImage && (eventMode || eventCharacter)) { const tx=s.target.x*W; g.save(); g.beginPath(); g.ellipse(tx,FEET_Y-25,22,25,0,0,Math.PI*2); g.clip(); g.drawImage(eventImage,tx-22,FEET_Y-50,44,50); g.restore(); }
+  const glow:Record<string,string>={shovel_gold:'#ffd45c',shovel_neon:'#45ffe8',shovel_ice:'#a9e8ff',shovel_lava:'#ff6738',shovel_crystal:'#c7a1ff',shovel_toxic:'#c5ff58',shovel_galaxy:'#b77cff',shovel_diamond:'#d9fbff'};
+  const glowColor=glow[s.shovelSkin];
+  if(glowColor){g.save();g.globalAlpha=.28+.12*Math.sin(s.gt*.008);g.shadowColor=glowColor;g.shadowBlur=s.shovelSkin==='shovel_galaxy'||s.shovelSkin==='shovel_diamond'?19:12;g.fillStyle=glowColor;g.beginPath();g.ellipse(sx,s.bladeY+8,17,22,0,0,Math.PI*2);g.fill();g.restore();}
   drawShovel(g, sx, s.bladeY, s.shovelSkin);
   g.restore();
 

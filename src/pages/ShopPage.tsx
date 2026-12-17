@@ -45,6 +45,7 @@ export function ShopPage({ onBuyCoins }: { onBuyCoins: () => void }) {
               {category === 'shovel' ? <CosmeticArt id={item.id} /> : <span className="background-icon">{item.icon}</span>}
             </div>
             <b>{item.icon} {t(item.nameKey as Key)}</b>
+            {item.rarity && <span className={'cosmetic-rarity rarity-'+item.rarity}>{({common:'ОБЫЧНАЯ',rare:'РЕДКАЯ',epic:'ЭПИЧЕСКАЯ',legendary:'ЛЕГЕНДАРНАЯ',mythic:'МИФИЧЕСКАЯ'} as Record<string,string>)[item.rarity]}</span>}
             <span className="muted">{t(item.descriptionKey as Key)}</span>
             {item.bonusPercent !== undefined && <span className="shop-bonus">+{item.bonusPercent}% {t('shopCoinBonus')}</span>}
             {equipped ? <button className="shop-action selected" disabled>{t('shopSelected')}</button>

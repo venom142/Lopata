@@ -1,4 +1,5 @@
 export interface Stats { hits: number; misses: number; bestStreak: number; roundsPlayed: number; totalStrikes: number; accuracy: number; playTimeMs: number }
+export interface PvpHistoryMatch { id:string; opponent:string; opponentUsername:string|null; result:'win'|'loss'|'draw'; myHits:number; opponentHits:number; eloDelta:number; finishedAt:string }
 export interface PvpStats {
   elo: number; peakElo: number; wins: number; losses: number; draws: number; matchesPlayed: number;
   winStreak: number; bestWinStreak: number;

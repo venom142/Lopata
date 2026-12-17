@@ -37,6 +37,8 @@ const uk = {
   left: 'Ліворуч',
   right: 'Праворуч',
   navGame: 'ГРА',
+  PVP: 'PVP',
+  promoApprovedStatus: 'Підтверджено',
   navRating: 'РЕЙТИНГ',
   navProfile: 'ПРОФІЛЬ',
   navAch: 'ДОСЯГНЕННЯ',
@@ -402,6 +404,8 @@ const ru: typeof uk = {
   left: 'Влево',
   right: 'Вправо',
   navGame: 'ИГРА',
+  PVP: 'PVP',
+  promoApprovedStatus: 'Подтверждено',
   navRating: 'РЕЙТИНГ',
   navProfile: 'ПРОФИЛЬ',
   navAch: 'ДОСТИЖЕНИЯ',
@@ -985,7 +989,6 @@ const en: typeof uk = {
   promoNetwork: 'Connection lost. Please try again.',
   promoFailed: 'Could not submit. Please try again later.',
   promoApprovedStatus: 'Approved',
-  promoBackBonuses: 'Back to bonuses',
   bonusTitle: 'Bonuses',
   bonusChoose: 'Choose a bonus to claim.',
   adsTitle: 'Promote the game',
@@ -1100,6 +1103,7 @@ const en: typeof uk = {
   fpsVerySmooth: "Very smooth",
   fpsMax: "Maximum cap",
   fpsNoLimit: "No limit",
+  PVP: 'PVP',
   playerFallback: 'Player',
 };
 

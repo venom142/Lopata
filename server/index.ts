@@ -138,6 +138,12 @@ async function api(req: http.IncomingMessage, res: http.ServerResponse, url: URL
     return send(res,200,{profile:await svc.equipTitle(uid,titleId)});
   }
 
+  if (route === 'POST /api/pvp/invite/create') {
+    return send(res,200,await svc.pvpCreateInvite(uid));
+  }
+  if (route === 'POST /api/pvp/invite/accept') {
+    return send(res,200,await svc.pvpAcceptInvite(uid,String(body.code||'')));
+  }
   if (route === 'POST /api/pvp/queue/join') {
     return send(res, 200, await svc.pvpJoinQueue(uid));
   }
@@ -149,6 +155,9 @@ async function api(req: http.IncomingMessage, res: http.ServerResponse, url: URL
     if (r.rowCount) return send(res,200,{status:'matched',matchId:r.rows[0].id});
     const q = await pool.query('SELECT 1 FROM pvp_queue WHERE user_id=$1',[uid]);
     return send(res,200,{status:q.rowCount?'searching':'idle'});
+  }
+  if (route === 'GET /api/pvp/history') {
+    return send(res,200,await svc.pvpHistory(uid));
   }
   if (route === 'GET /api/pvp/match') {
     const matchId=String(url.searchParams.get('id')||'');
