@@ -1,11 +1,12 @@
 import http from 'node:http';
+import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { assertConfig, config } from './config';
 import { migrate, pool, tx } from './db';
 import { AuthError, rateLimit, signToken, validateInitData, verifyToken } from './security';
 import * as svc from './service';
-import { startBot, notifyAdSubmission, notifyAdResult, notifyPromoCreated, notifyPromoUpdated } from './bot';
+import { startBot, notifyAdSubmission, notifyAdResult, notifyPromoCreated, notifyPromoUpdated, createDonationInvoice } from './bot';
 
 const MIME: Record<string, string> = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
@@ -115,6 +116,24 @@ async function api(req: http.IncomingMessage, res: http.ServerResponse, url: URL
   const maintenance = await pool.query('SELECT enabled,message FROM maintenance_mode WHERE id=1');
   if (maintenance.rows[0]?.enabled && !isAdmin) throw new svc.ApiError(503,'maintenance',{message:maintenance.rows[0].message});
 
+
+  if (route === 'POST /api/donate/invoice') {
+    const stars = Number(body.stars);
+    if (![15, 50, 100].includes(stars)) throw new svc.ApiError(400, 'bad_donation_amount');
+    const payload = 'donate_' + randomUUID();
+    await pool.query(
+      "INSERT INTO donation_orders(payload,user_id,stars,status) VALUES($1,$2,$3,'pending')",
+      [payload, uid, stars],
+    );
+    try {
+      const invoiceUrl = await createDonationInvoice(payload, stars);
+      return send(res, 200, { invoiceUrl, stars });
+    } catch (e: any) {
+      await pool.query("UPDATE donation_orders SET status='failed' WHERE payload=$1 AND status='pending'", [payload]);
+      console.error('[donation] invoice creation failed:', e?.message || e);
+      throw new svc.ApiError(502, 'payment_unavailable');
+    }
+  }
 
   if (route === 'POST /api/title/equip') {
     const titleId = String(body.titleId || '');
