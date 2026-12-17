@@ -4,6 +4,7 @@ import { useSession } from '../session';
 import { Avatar } from '../ui/Avatar';
 import { closeApp, tg } from '../telegram';
 import { useToast } from '../ui/Toasts';
+import { api } from '../api';
 
 const formatPlayTime = (ms: number, t: (k: any) => string) => {
   const totalMinutes = Math.floor(Math.max(0, ms) / 60000);
@@ -14,9 +15,10 @@ const formatPlayTime = (ms: number, t: (k: any) => string) => {
 
 export function ProfilePage() {
   const { t, lang, setLang } = useT();
-  const { auth, retry } = useSession();
+  const { auth, retry, refreshProfile } = useSession();
   const toast = useToast();
   const [busy, setBusy] = useState(false);
+  const [titleBusy, setTitleBusy] = useState(false);
   const [fpsMenuOpen, setFpsMenuOpen] = useState(false);
   const [renderFps, setRenderFps] = useState(() => {
     try { return localStorage.getItem('lopata_render_fps') || '0'; } catch { return '0'; }
@@ -54,6 +56,8 @@ export function ProfilePage() {
   const name = [p.firstName, p.lastName].filter(Boolean).join(' ') || p.username || t('playerFallback');
   const pvpRank = p.pvp.elo >= 1800 ? '👑 ЛЕГЕНДА' : p.pvp.elo >= 1600 ? '💎 АЛМАЗ' : p.pvp.elo >= 1400 ? '🥇 ЗОЛОТО' : p.pvp.elo >= 1200 ? '🥈 СЕРЕБРО' : p.pvp.elo >= 1000 ? '🥉 БРОНЗА' : '🪵 НОВИЧОК';
   const s = p.stats;
+  const titleNames:Record<string,string>={tester:'🧪 ТЕСТЕР',champion:'🏆 ЧЕМПИОН',arena:'⚔️ ВОИН АРЕНЫ',diamond:'💎 АЛМАЗ',sniper:'🎯 СНАЙПЕР',unstoppable:'🔥 НЕПОБЕДИМЫЙ',legend:'👑 ЛЕГЕНДА',veteran:'⭐ ВЕТЕРАН'};
+  const chooseTitle=async(id:string)=>{setTitleBusy(true);try{await api('/api/title/equip',{titleId:id});await refreshProfile();toast({icon:'🏷️',title:'Титул обновлён'});}catch{toast({icon:'⚠️',title:'Не удалось выбрать титул'});}finally{setTitleBusy(false)}};
   const copy = () => { navigator.clipboard?.writeText(p.id).then(() => toast({ icon: '📋', title: t('copied') })).catch(() => {}); };
   const items: [string, string | number][] = [
     [t('hits'), s.hits], [t('misses'), s.misses], [t('bestStreak'), s.bestStreak],
@@ -75,6 +79,11 @@ export function ProfilePage() {
           <div><b>{p.pvp.wins}</b><span>ПОБЕДЫ</span></div><div><b>{p.pvp.losses}</b><span>ПОРАЖЕНИЯ</span></div><div><b>{p.pvp.draws}</b><span>НИЧЬИ</span></div>
         </div>
         <div className="pvp-profile-bottom"><span>Матчей: <b>{p.pvp.matchesPlayed}</b></span><span>Лучший ELO: <b>{p.pvp.peakElo.toLocaleString()}</b></span><span>Серия: <b>{p.pvp.winStreak} 🔥</b></span></div>
+      </div>
+      <div className="card" data-testid="player-titles">
+        <div className="row-between"><b>🏷️ МОИ ТИТУЛЫ</b><span className="muted">{p.titles.length} открыто</span></div>
+        {p.titles.length ? <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:8,marginTop:12}}>{p.titles.map((title:any)=><button key={title.id} type="button" disabled={titleBusy} onClick={()=>void chooseTitle(title.id)} aria-pressed={p.selectedTitle===title.id} style={{padding:'11px 8px',borderRadius:11,border:p.selectedTitle===title.id?'1px solid rgba(198,227,75,.9)':'1px solid var(--line)',background:p.selectedTitle===title.id?'rgba(198,227,75,.13)':'rgba(255,255,255,.03)',color:'var(--text)',fontWeight:800,fontSize:12}}>{title.label}{p.selectedTitle===title.id?' ✓':''}</button>)}</div> : <p className="muted">Пока нет открытых титулов. Играй и выполняй условия достижений.</p>}
+        {p.selectedTitle && <button className="btn ghost wide" style={{marginTop:9}} disabled={titleBusy} onClick={()=>void chooseTitle('none')}>Снять титул</button>}
       </div>
       <div className="stat-grid" data-testid="stats">
         {items.map(([k, v]) => <div className="stat" key={k}><div className="stat-v">{v}</div><div className="stat-k">{k}</div></div>)}
