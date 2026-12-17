@@ -49,14 +49,6 @@ export function ProfilePage() {
           {auth.status === 'guest' && <p className="hint">{t('loginNeeded')}</p>}
           {auth.status === 'error' && <button className="btn" disabled={busy} onClick={() => { setBusy(true); retry(); }}>{t('retry')}</button>}
         </div>
-        <div className="card" data-testid="donation-card" style={{border:'1px solid rgba(198,227,75,.28)',background:'linear-gradient(135deg,rgba(198,227,75,.09),rgba(255,255,255,.025))'}}>
-        <div style={{fontSize:16,fontWeight:900}}>💚 ПОДДЕРЖАТЬ ИГРУ</div>
-        <p className="hint" style={{margin:'7px 0 13px'}}>Помоги развивать Лопата Challenge. Пожертвование полностью добровольное и не даёт игровых преимуществ.</p>
-        <div style={{display:'grid',gridTemplateColumns:'repeat(3,minmax(0,1fr))',gap:8}}>
-          {[15,50,100].map(stars=><button key={stars} className="btn" disabled={donateBusy} onClick={()=>void donate(stars)} style={{padding:'11px 4px',fontSize:13}}>{donateBusy?'…':`⭐ ${stars}`}</button>)}
-        </div>
-        <div className="hint" style={{marginTop:9,textAlign:'center'}}>Оплата проходит безопасно через Telegram Stars.</div>
-      </div>
       {langSwitch}
       </section>
     );
@@ -69,18 +61,18 @@ export function ProfilePage() {
   const donate=async(stars:number)=>{
     const webApp=tg();
     if(donateBusy)return;
-    if(!webApp?.openInvoice){toast({icon:'⚠️',title:'Открой игру через Telegram, чтобы поддержать проект'});return;}
+    if(!webApp?.openInvoice){toast({icon:'⚠️',title:'Открой игру через Telegram, чтобы купить монеты'});return;}
     setDonateBusy(true);
     try{
-      const invoice=await api<{invoiceUrl:string}>('/api/donate/invoice',{stars});
+      const invoice=await api<{invoiceUrl:string;coins:number}>('/api/coins/purchase/invoice',{stars});
       webApp.openInvoice(invoice.invoiceUrl,(status:string)=>{
-        if(status==='paid')toast({icon:'💚',title:'Спасибо за поддержку игры!'});
+        if(status==='paid'){toast({icon:'🪙',title:'Покупка успешна! Монеты начисляются.'});window.setTimeout(()=>void refreshProfile(),1200);}
         else if(status==='failed')toast({icon:'⚠️',title:'Платёж не прошёл. Попробуй позже.'});
         setDonateBusy(false);
       });
     }catch(e){
       const code=e instanceof ApiError?e.code:'error';
-      toast({icon:'⚠️',title:code==='payment_unavailable'?'Оплата временно недоступна':'Не удалось создать счёт'});
+      toast({icon:'⚠️',title:code==='payment_unavailable'?'Оплата временно недоступна':'Не удалось создать счёт на монеты'});
       setDonateBusy(false);
     }
   };
@@ -100,6 +92,14 @@ export function ProfilePage() {
         <button className="chip" onClick={copy} title={t('copied')}>{t('playerId')}: <b data-testid="player-id">{p.id}</b></button>
       </div>
       <div className="wallet-card">🪙 <b>{p.coins.toLocaleString()}</b> <span>{t('coins')}</span></div>
+      <div className="card" data-testid="coin-shop" style={{border:'1px solid rgba(198,227,75,.3)',background:'linear-gradient(135deg,rgba(198,227,75,.10),rgba(255,255,255,.025))'}}>
+        <div style={{fontSize:16,fontWeight:900}}>🪙 КУПИТЬ МОНЕТЫ</div>
+        <p className="hint" style={{margin:'7px 0 13px'}}>Выбери набор. Монеты поступят на баланс после подтверждения платежа.</p>
+        <div style={{display:'grid',gridTemplateColumns:'repeat(3,minmax(0,1fr))',gap:8}}>
+          {[{stars:15,coins:'1 500'},{stars:50,coins:'6 000'},{stars:100,coins:'15 000'}].map(pack=><button key={pack.stars} className="btn" disabled={donateBusy} onClick={()=>void donate(pack.stars)} style={{padding:'11px 4px',fontSize:12,display:'flex',flexDirection:'column',gap:4}}><b>⭐ {pack.stars}</b><span>+{pack.coins} 🪙</span></button>)}
+        </div>
+        <div className="hint" style={{marginTop:9,textAlign:'center'}}>Оплата через Telegram Stars. ELO и игровые результаты не меняются.</div>
+      </div>
       <div className="pvp-profile-card" data-testid="pvp-profile">
         <div className="pvp-profile-top"><div><div className="pvp-eyebrow">⚔️ PVP ARENA</div><div className="pvp-rank">{pvpRank}</div></div><div className="pvp-elo"><strong>{p.pvp.elo.toLocaleString()}</strong><span>ELO</span></div></div>
         <div className="pvp-profile-grid">
