@@ -257,3 +257,17 @@ CREATE TABLE IF NOT EXISTS maintenance_mode (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 INSERT INTO maintenance_mode(id,enabled,message) VALUES(1,FALSE,'Идёт техническое обслуживание. Скоро вернёмся!') ON CONFLICT(id) DO NOTHING;
+
+
+-- Voluntary Telegram Stars donations. Payment is confirmed only by Telegram updates.
+CREATE TABLE IF NOT EXISTS donation_orders (
+  id BIGSERIAL PRIMARY KEY,
+  payload TEXT NOT NULL UNIQUE,
+  user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  stars INTEGER NOT NULL CHECK (stars IN (15,50,100)),
+  status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','paid','failed')),
+  telegram_charge_id TEXT UNIQUE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  paid_at TIMESTAMPTZ
+);
+CREATE INDEX IF NOT EXISTS donation_orders_user_idx ON donation_orders(user_id, created_at DESC);
