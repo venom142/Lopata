@@ -918,3 +918,6 @@ main { padding-bottom: calc(var(--nav-h) + 16px + env(safe-area-inset-bottom, 0p
 .pvp-accept-invite{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px}
 .pvp-accept-invite input{width:100%;min-width:0;box-sizing:border-box;border:1px solid #465650;border-radius:11px;padding:11px 9px;background:#141d22;color:#f4f7ed;font-weight:900;letter-spacing:1.5px;text-align:center}
 .pvp-accept-invite .btn{padding:9px 12px;white-space:nowrap}
+
+.pvp-invite-actions{display:grid;grid-template-columns:1fr 1fr;gap:7px}.pvp-invite-actions .btn{min-width:0;padding:9px 8px;font-size:11px;white-space:nowrap}
+@media(max-width:360px){.pvp-invite-actions{grid-template-columns:1fr}}
