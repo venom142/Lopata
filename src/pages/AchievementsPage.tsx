@@ -23,7 +23,8 @@ export function AchievementsPage() {
     hits: profile.stats.hits,
     misses: profile.stats.misses,
     best_streak: profile.stats.bestStreak,
-  }[m as 'hits' | 'misses' | 'best_streak' | 'rounds_played'] ?? 0) : 0;
+    rounds_played: profile.stats.roundsPlayed,
+  } as Record<string, number>)[m] ?? 0 : 0;
 
   return (
     <section className="page">
