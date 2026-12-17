@@ -351,7 +351,7 @@ export async function leaderboard(userId: number | null, sort: Sort) {
   const minTotal = sort === 'accuracy' ? MIN_STRIKES_FOR_ACCURACY : sort === 'pvp' ? 0 : 1;
   const r = await pool.query(
     `WITH base AS (
-       SELECT u.id, u.public_id, u.first_name, u.last_name, u.username, u.photo_url,
+       SELECT u.id, u.public_id, u.first_name, u.last_name, u.username, u.photo_url, u.is_tester, u.selected_title,
               s.hits, s.misses, s.best_streak, s.play_time_ms,
               COALESCE(ps.elo,1000)::int AS elo, COALESCE(ps.wins,0)::int AS wins,
               COALESCE(ps.losses,0)::int AS losses, COALESCE(ps.draws,0)::int AS draws,
@@ -371,7 +371,7 @@ export async function leaderboard(userId: number | null, sort: Sort) {
      SELECT * FROM ranked WHERE rank <= 100 OR id = $1 ORDER BY rank`, [userId, minTotal, sort === 'pvp']);
   const map = (x: any) => ({
     rank: Number(x.rank), id: x.public_id, name: [x.first_name, x.last_name].filter(Boolean).join(' ') || x.username || 'Player',
-    username: x.username, photoUrl: x.photo_url, hits: x.hits, misses: x.misses, bestStreak: x.best_streak,
+    username: x.username, photoUrl: x.photo_url, title: x.selected_title || (x.is_tester ? 'tester' : null), hits: x.hits, misses: x.misses, bestStreak: x.best_streak,
     accuracy: x.accuracy ?? 0, playTimeMs: Number(x.play_time_ms) + Number(x.active_play_time_ms ?? 0),
     elo: Number(x.elo), wins: Number(x.wins), losses: Number(x.losses), draws: Number(x.draws), matchesPlayed: Number(x.matches_played),
     isMe: userId !== null && Number(x.id) === userId,
