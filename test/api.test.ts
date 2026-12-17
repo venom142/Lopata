@@ -96,7 +96,7 @@ test('strike: server verdict equals shared simulation; counters, streaks and his
     const p = plan(start.seed, d, lastT, lastX, pattern[i]);
     const r = await S(token, start.roundId, i + 1, p.t, p.x);
     assert.equal(r.status, 200, JSON.stringify(r.json));
-    const expected = resolveStrike(new TargetPath(start.seed, d), d, p.t, Math.fround(p.x)).hit;
+    const expected: boolean = resolveStrike(new TargetPath(start.seed, d), d, p.t, Math.fround(p.x)).hit;
     assert.equal(r.json.hit, expected, 'server verdict must equal sim');
     assert.equal(r.json.hit, pattern[i]);
     streak = r.json.hit ? streak + 1 : 0; hits += r.json.hit ? 1 : 0; misses += r.json.hit ? 0 : 1;
