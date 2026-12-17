@@ -242,3 +242,8 @@ CREATE TABLE IF NOT EXISTS pvp_queue (
   joined_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS pvp_queue_joined_idx ON pvp_queue(joined_at ASC);
+
+
+-- Player titles. Tester status is controlled only by the admin API.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS is_tester BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS selected_title TEXT;
