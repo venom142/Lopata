@@ -271,3 +271,18 @@ CREATE TABLE IF NOT EXISTS donation_orders (
   paid_at TIMESTAMPTZ
 );
 CREATE INDEX IF NOT EXISTS donation_orders_user_idx ON donation_orders(user_id, created_at DESC);
+
+
+-- Purchases of in-game coins via Telegram Stars. Credit only after successful_payment.
+CREATE TABLE IF NOT EXISTS coin_purchase_orders (
+  id BIGSERIAL PRIMARY KEY,
+  payload TEXT NOT NULL UNIQUE,
+  user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  stars INTEGER NOT NULL CHECK (stars IN (15,50,100)),
+  coins INTEGER NOT NULL CHECK (coins IN (1500,6000,15000)),
+  status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','paid','failed')),
+  telegram_charge_id TEXT UNIQUE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  paid_at TIMESTAMPTZ
+);
+CREATE INDEX IF NOT EXISTS coin_purchase_orders_user_idx ON coin_purchase_orders(user_id,created_at DESC);
