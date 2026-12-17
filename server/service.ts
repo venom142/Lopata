@@ -492,6 +492,27 @@ async function pvpFinishIfDue(db: PoolClient, matchId: string) {
   return (await db.query('SELECT * FROM pvp_matches WHERE id=$1',[matchId])).rows[0];
 }
 
+export async function pvpHistory(userId:number) {
+  const r=await pool.query(
+    `SELECT m.id,m.status,m.started_at,m.finished_at,m.hits1,m.hits2,m.winner_id,m.elo_delta1,m.elo_delta2,
+            CASE WHEN m.player1_id=$1 THEN p2.first_name ELSE p1.first_name END AS opponent_first_name,
+            CASE WHEN m.player1_id=$1 THEN p2.last_name ELSE p1.last_name END AS opponent_last_name,
+            CASE WHEN m.player1_id=$1 THEN p2.username ELSE p1.username END AS opponent_username,
+            CASE WHEN m.player1_id=$1 THEN m.elo_delta1 ELSE m.elo_delta2 END AS my_elo_delta,
+            CASE WHEN m.player1_id=$1 THEN m.hits1 ELSE m.hits2 END AS my_hits,
+            CASE WHEN m.player1_id=$1 THEN m.hits2 ELSE m.hits1 END AS opponent_hits,
+            CASE WHEN m.winner_id=$1 THEN 'win' WHEN m.winner_id IS NULL THEN 'draw' ELSE 'loss' END AS result
+       FROM pvp_matches m
+       JOIN users p1 ON p1.id=m.player1_id JOIN users p2 ON p2.id=m.player2_id
+      WHERE (m.player1_id=$1 OR m.player2_id=$1) AND m.status='finished'
+      ORDER BY m.finished_at DESC NULLS LAST,m.started_at DESC LIMIT 50`,[userId]);
+  return {matches:r.rows.map(x=>({
+    id:x.id, opponent:[x.opponent_first_name,x.opponent_last_name].filter(Boolean).join(' ')||x.opponent_username||'Игрок',
+    opponentUsername:x.opponent_username, result:x.result, myHits:Number(x.my_hits), opponentHits:Number(x.opponent_hits),
+    eloDelta:Number(x.my_elo_delta||0), finishedAt:x.finished_at||x.started_at
+  }))};
+}
+
 export async function pvpMatchState(userId: number, matchId: string) {
   if (!/^[0-9a-f-]{36}$/i.test(matchId)) throw new ApiError(400,'bad_match_id');
   return tx(async db=>{
