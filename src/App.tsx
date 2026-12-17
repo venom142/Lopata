@@ -30,12 +30,30 @@ export function App() {
   useEffect(() => setBackButton(true, () => (tab === 'game' ? closeApp() : setTab('game'))), [tab]);
 
   if (auth.status === 'error' && auth.code !== 'network') {
+    if (auth.code === 'maintenance') {
+      return (
+        <div className="maintenance-screen">
+          <div className="maintenance-card">
+            <div className="maintenance-mark">🛠️</div>
+            <div className="maintenance-kicker">LOPATA CHALLENGE</div>
+            <h1 className="maintenance-title">Технический перерыв</h1>
+            <div className="maintenance-status"><span className="maintenance-dot" /> СЕРВЕРЫ НА ОБСЛУЖИВАНИИ</div>
+            <div className="maintenance-divider" />
+            <div className="maintenance-message">{auth.message || 'Игра временно закрыта на техническое обслуживание. Скоро вернёмся!'}</div>
+            <div className="maintenance-footer">
+              <span className="maintenance-footer-icon">⏳</span>
+              <span>Игра автоматически откроется после завершения работ.</span>
+            </div>
+            <button className="btn wide maintenance-retry" onClick={retry}>Проверить снова <span aria-hidden="true">↻</span></button>
+          </div>
+        </div>
+      );
+    }
     return (
       <div className="fatal">
-        <h1>{auth.code === 'maintenance' ? '🛠️ Технический перерыв' : '⚒ Shovel Challenge'}</h1>
-        <p>{auth.code === 'maintenance' ? (auth.message || 'Игра временно закрыта на техническое обслуживание. Скоро вернёмся!') : t('authFailed')}</p>
-        {auth.code === 'maintenance' && <p style={{opacity:.72,fontSize:13}}>Игра автоматически откроется после завершения работ.</p>}
-        <button className="btn" onClick={retry}>{auth.code === 'maintenance' ? 'Проверить снова' : t('retry')}</button>
+        <h1>⚒ Shovel Challenge</h1>
+        <p>{t('authFailed')}</p>
+        <button className="btn" onClick={retry}>{t('retry')}</button>
       </div>
     );
   }
