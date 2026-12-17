@@ -367,8 +367,6 @@ const uk = {
   fpsVerySmooth: "Дуже плавно",
   fpsMax: "Максимальне обмеження",
   fpsNoLimit: "Без обмеження",
-  PVP: 'PVP',
-  promoApprovedStatus: 'Підтверджено',
   playerFallback: 'Гравець',
 };
 const ru: typeof uk = {
