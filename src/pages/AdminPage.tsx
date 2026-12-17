@@ -3,7 +3,7 @@ import { api } from '../api';
 import { AdminPromoCodes } from './AdminPromoCodes';
 
 type Player = {
-  id:number; telegram_id:string; public_id:string; first_name:string; last_name:string|null; username:string|null;
+  id:number; telegram_id:string; public_id:string; is_tester:boolean; first_name:string; last_name:string|null; username:string|null;
   coins:number|string; hits:number|string; misses:number|string; best_streak:number|string; rounds_played:number|string;
   play_time_ms:number|string; achievements:number|string; created_at:string; last_seen_at:string;
 };
@@ -48,6 +48,7 @@ export function AdminPage(){
   setBusy(p.id);setMessage('');try{await api('/api/admin/coins',{userId:p.id,delta:n*sign});setMessage((sign>0?'Начислено ':'Снято ')+fmt(n)+' монет · '+(p.first_name||'Игрок'));await load()}catch{setMessage('Операция не выполнена. Проверь баланс игрока.')}finally{setBusy(null)}};
  const startEvent=async()=>{const n=Number(eventMinutes);if(!Number.isSafeInteger(n)||n<1||n>525600){setMessage('Укажи длительность от 1 до 525600 минут.');return}setEventBusy(true);try{await api('/api/admin/event/start',{minutes:n});setMessage('КАБЕЛЬДЖОН АБЮЗ запущен.');await load()}catch{setMessage('Не удалось запустить событие.')}finally{setEventBusy(false)}};
  const endEvent=async()=>{setEventBusy(true);try{await api('/api/admin/event/end',{});setMessage('Событие завершено.');await load()}catch{setMessage('Не удалось завершить событие.')}finally{setEventBusy(false)}};
+ const setTester=async(p:Player)=>{try{await api('/api/admin/title/tester',{userId:p.id,enabled:!p.is_tester});setMessage(!p.is_tester?'Титул ТЕСТЕР выдан.':'Титул ТЕСТЕР снят.');await load()}catch{setMessage('Не удалось изменить титул тестера.')}};
  const review=async(id:number,approve:boolean,views:number)=>{try{await api('/api/admin/promo/review',{submissionId:id,approve,verifiedViews:views});setMessage(approve?'Реклама подтверждена, награда начислена.':'Заявка отклонена.');await load()}catch{setMessage('Не удалось обработать заявку. Возможно, её уже проверили.')}};
  const stats=data?.stats;
  return <section className="page admin-page">
@@ -90,6 +91,7 @@ export function AdminPage(){
    <div className="muted" style={{fontSize:12}}>Серия: {fmt(p.best_streak)} · Сессии: {fmt(p.rounds_played)} · В игре: {duration(p.play_time_ms)} · 🏅 {fmt(p.achievements)}</div>
    <div className="muted" style={{fontSize:11,marginTop:5}}>Регистрация: {date(p.created_at)} · Последний вход: {date(p.last_seen_at)}</div>
    <div className="row-between" style={{marginTop:12,gap:8}}><button className="btn" disabled={busy===p.id||loading} onClick={()=>void change(p,1)}>＋ Начислить</button><button className="btn ghost" disabled={busy===p.id||loading||num(p.coins)<Number(amount)} onClick={()=>void change(p,-1)}>− Снять</button></div>
+   <button className={'btn wide '+(p.is_tester?'ghost':'')} style={{marginTop:8}} disabled={loading} onClick={()=>void setTester(p)}>{p.is_tester?'🧪 Снять статус тестера':'🧪 Выдать титул ТЕСТЕР'}</button>
   </div>)}
   {data&&!data.users.length&&<div className="empty">Игроки не найдены</div>}
   <div className="card">
