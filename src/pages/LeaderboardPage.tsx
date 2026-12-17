@@ -3,6 +3,7 @@ import { api, type LbRow, type Leaderboard } from '../api';
 import { useT } from '../i18n';
 import { useSession } from '../session';
 import { Avatar } from '../ui/Avatar';
+import './LeaderboardPage.css';
 
 type Sort = 'hits' | 'streak' | 'accuracy' | 'pvp';
 const pct = (a: number) => (a * 100).toFixed(1).replace(/\.0$/, '') + '%';
