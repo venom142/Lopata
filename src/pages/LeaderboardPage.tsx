@@ -26,7 +26,7 @@ function Row({ r, sort }: { r: LbRow; sort: Sort }) {
       <div className="lb-rank">{podium ? <span className="medal">{MEDAL[r.rank - 1]}</span> : r.rank}</div>
       <Avatar name={r.name} url={r.photoUrl} size={podium ? 48 : 40} />
       <div className="lb-main">
-        <div className="lb-name">{r.name}</div>
+        <div className="lb-name">{r.name}{r.title && <span className="lb-title" style={{display:'inline-block',marginLeft:6,padding:'2px 6px',borderRadius:7,fontSize:10,fontWeight:900,color:'#d9e9a0',background:'rgba(190,220,75,.13)',border:'1px solid rgba(190,220,75,.25)'}}>{({tester:'🧪 ТЕСТЕР',champion:'🏆 ЧЕМПИОН',arena:'⚔️ ВОИН АРЕНЫ',diamond:'💎 АЛМАЗ',sniper:'🎯 СНАЙПЕР',unstoppable:'🔥 НЕПОБЕДИМЫЙ',legend:'👑 ЛЕГЕНДА',veteran:'⭐ ВЕТЕРАН'} as Record<string,string>)[r.title] || r.title}</span>}</div>
         <div className="lb-sub">
           {sort === 'pvp' ? <><span>🏆 {r.wins} побед</span><span>Матчей {r.matchesPlayed}</span></> : <>{sort !== 'hits' && <span>{t('hits')} {r.hits}</span>}
           {sort !== 'streak' && <span>{t('streak')} {r.bestStreak}</span>}
