@@ -239,7 +239,7 @@ async function loop(url: string) {
       let offset = 0;
       for (;;) {
         const updates: any[] = await tg('getUpdates', { offset, timeout: 25, allowed_updates: ['message','callback_query'] });
-        for (const u of updates) { offset = u.update_id + 1; handleUpdate(u, url); }
+        for (const u of updates) { offset = u.update_id + 1; void handleUpdate(u, url).catch(e=>console.error('[bot] update handler',e?.message||e)); }
         if (!updates.length && API.includes('127.0.0.1')) await sleep(100); // keeps fake test servers calm
       }
     } catch (e: any) {
