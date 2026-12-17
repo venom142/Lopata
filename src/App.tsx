@@ -32,9 +32,10 @@ export function App() {
   if (auth.status === 'error' && auth.code !== 'network') {
     return (
       <div className="fatal">
-        <h1>⚒ Shovel Challenge</h1>
-        <p>{t('authFailed')}</p>
-        <button className="btn" onClick={retry}>{t('retry')}</button>
+        <h1>{auth.code === 'maintenance' ? '🛠️ Технический перерыв' : '⚒ Shovel Challenge'}</h1>
+        <p>{auth.code === 'maintenance' ? (auth.message || 'Игра временно закрыта на техническое обслуживание. Скоро вернёмся!') : t('authFailed')}</p>
+        {auth.code === 'maintenance' && <p style={{opacity:.72,fontSize:13}}>Игра автоматически откроется после завершения работ.</p>}
+        <button className="btn" onClick={retry}>{auth.code === 'maintenance' ? 'Проверить снова' : t('retry')}</button>
       </div>
     );
   }
