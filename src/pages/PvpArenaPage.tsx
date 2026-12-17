@@ -4,6 +4,7 @@ import { useT } from '../i18n';
 import { useSession } from '../session';
 import { GameEngine, type Counters, type Phase } from '../game/engine';
 import { unlockAudio } from '../game/audio';
+import { tg } from '../telegram';
 import { Hammer, Left, Right } from '../ui/Icons';
 
 type Q={status:'idle'|'searching'|'matched';matchId?:string};
@@ -49,6 +50,7 @@ export function PvpArenaPage(){
  },[m?.matchId,m?.status,p?.id,t]);
  const join=async()=>{setBusy(true);setErr('');try{const v=await api<Q>('/api/pvp/queue/join',{});setQ(v);if(v.matchId)await load(v.matchId);}catch(e:any){setErr(e?.code||t('pvpSearchError'));}finally{setBusy(false);}};
  const createInvite=async()=>{if(inviteBusy)return;setInviteBusy(true);setErr('');try{const r=await api<{code:string}>('/api/pvp/invite/create',{});setMyInvite(r.code);try{await navigator.clipboard.writeText(r.code);}catch{} }catch(e:any){setErr(e?.code||t('error'));}finally{setInviteBusy(false);}};
+ const shareInvite=()=>{if(!myInvite)return;const url='https://t.me/Lopata_Challenge_bot';const text='Залетай в LOPATA CHALLENGE! Сразимся в дуэли ⚔️\nКод приглашения: '+myInvite+'\nОткрой бота и введи код в разделе PVP.';const shareUrl='https://t.me/share/url?url='+encodeURIComponent(url)+'&text='+encodeURIComponent(text);const webApp=tg();if(webApp?.openTelegramLink)webApp.openTelegramLink(shareUrl);else if(navigator.share)void navigator.share({title:'Дуэль в LOPATA CHALLENGE',text,url}).catch(()=>{});else void navigator.clipboard?.writeText(text+' '+url);};
  const acceptInvite=async()=>{if(inviteBusy||!inviteCode.trim())return;setInviteBusy(true);setErr('');try{const r=await api<Q>('/api/pvp/invite/accept',{code:inviteCode.trim()});setQ(r);if(r.matchId)await load(r.matchId);}catch(e:any){setErr(e?.code==='pvp_invite_expired'?'Код приглашения истёк':e?.code==='pvp_invite_self'?'Нельзя принять собственное приглашение':e?.code==='pvp_invite_not_found'?'Приглашение не найдено':e?.code||t('error'));}finally{setInviteBusy(false);}};
  const cancel=async()=>{setBusy(true);try{await api('/api/pvp/queue/cancel',{});setQ({status:'idle'});}catch(e:any){setErr(e?.code||t('error'));}finally{setBusy(false);}};
  const hold=(dir:-1|1)=>({
@@ -68,7 +70,7 @@ export function PvpArenaPage(){
     <div className="pvp-friend-box">
      <b>👥 ДУЭЛЬ С ДРУГОМ</b>
      <button className="btn wide ghost" disabled={inviteBusy} onClick={()=>void createInvite()}>{inviteBusy?'Создаём…':'＋ Создать код приглашения'}</button>
-     {myInvite&&<div className="pvp-invite-code"><span>КОД: <strong>{myInvite}</strong></span><button className="btn ghost" onClick={()=>{void navigator.clipboard?.writeText(myInvite)}}>Копировать</button><small>Отправь код другу. Он должен ввести его в этом разделе в течение 10 минут.</small></div>}
+     {myInvite&&<div className="pvp-invite-code"><span>КОД: <strong>{myInvite}</strong></span><div className="pvp-invite-actions"><button className="btn ghost" onClick={()=>{void navigator.clipboard?.writeText(myInvite)}}>Копировать код</button><button className="btn" onClick={shareInvite}>↗ Отправить другу</button></div><small>Приглашение действует 10 минут и используется один раз.</small></div>}
      <div className="pvp-accept-invite"><input value={inviteCode} onChange={e=>setInviteCode(e.target.value.toUpperCase().slice(0,8))} placeholder="ВВЕДИ КОД ДРУГА" maxLength={8}/><button className="btn" disabled={inviteBusy||inviteCode.trim().length!==8} onClick={()=>void acceptInvite()}>Принять</button></div>
     </div>
    </>}</div>}
