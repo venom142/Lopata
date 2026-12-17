@@ -4,7 +4,7 @@ import { useSession } from '../session';
 import { Avatar } from '../ui/Avatar';
 import { closeApp, tg } from '../telegram';
 import { useToast } from '../ui/Toasts';
-import { api } from '../api';
+import { api, ApiError } from '../api';
 
 const formatPlayTime = (ms: number, t: (k: any) => string) => {
   const totalMinutes = Math.floor(Math.max(0, ms) / 60000);
@@ -19,6 +19,7 @@ export function ProfilePage() {
   const toast = useToast();
   const [busy, setBusy] = useState(false);
   const [titleBusy, setTitleBusy] = useState(false);
+  const [donateBusy, setDonateBusy] = useState(false);
   const [fpsMenuOpen, setFpsMenuOpen] = useState(false);
   const [renderFps, setRenderFps] = useState(() => {
     try { return localStorage.getItem('lopata_render_fps') || '0'; } catch { return '0'; }
@@ -48,7 +49,15 @@ export function ProfilePage() {
           {auth.status === 'guest' && <p className="hint">{t('loginNeeded')}</p>}
           {auth.status === 'error' && <button className="btn" disabled={busy} onClick={() => { setBusy(true); retry(); }}>{t('retry')}</button>}
         </div>
-        {langSwitch}
+        <div className="card" data-testid="donation-card" style={{border:'1px solid rgba(198,227,75,.28)',background:'linear-gradient(135deg,rgba(198,227,75,.09),rgba(255,255,255,.025))'}}>
+        <div style={{fontSize:16,fontWeight:900}}>💚 ПОДДЕРЖАТЬ ИГРУ</div>
+        <p className="hint" style={{margin:'7px 0 13px'}}>Помоги развивать Лопата Challenge. Пожертвование полностью добровольное и не даёт игровых преимуществ.</p>
+        <div style={{display:'grid',gridTemplateColumns:'repeat(3,minmax(0,1fr))',gap:8}}>
+          {[15,50,100].map(stars=><button key={stars} className="btn" disabled={donateBusy} onClick={()=>void donate(stars)} style={{padding:'11px 4px',fontSize:13}}>{donateBusy?'…':`⭐ ${stars}`}</button>)}
+        </div>
+        <div className="hint" style={{marginTop:9,textAlign:'center'}}>Оплата проходит безопасно через Telegram Stars.</div>
+      </div>
+      {langSwitch}
       </section>
     );
   }
@@ -57,6 +66,24 @@ export function ProfilePage() {
   const pvpRank = p.pvp.elo >= 1800 ? '👑 ЛЕГЕНДА' : p.pvp.elo >= 1600 ? '💎 АЛМАЗ' : p.pvp.elo >= 1400 ? '🥇 ЗОЛОТО' : p.pvp.elo >= 1200 ? '🥈 СЕРЕБРО' : p.pvp.elo >= 1000 ? '🥉 БРОНЗА' : '🪵 НОВИЧОК';
   const s = p.stats;
   const titleNames:Record<string,string>={tester:'🧪 ТЕСТЕР',champion:'🏆 ЧЕМПИОН',arena:'⚔️ ВОИН АРЕНЫ',diamond:'💎 АЛМАЗ',sniper:'🎯 СНАЙПЕР',unstoppable:'🔥 НЕПОБЕДИМЫЙ',legend:'👑 ЛЕГЕНДА',veteran:'⭐ ВЕТЕРАН'};
+  const donate=async(stars:number)=>{
+    const webApp=tg();
+    if(donateBusy)return;
+    if(!webApp?.openInvoice){toast({icon:'⚠️',title:'Открой игру через Telegram, чтобы поддержать проект'});return;}
+    setDonateBusy(true);
+    try{
+      const invoice=await api<{invoiceUrl:string}>('/api/donate/invoice',{stars});
+      webApp.openInvoice(invoice.invoiceUrl,(status:string)=>{
+        if(status==='paid')toast({icon:'💚',title:'Спасибо за поддержку игры!'});
+        else if(status==='failed')toast({icon:'⚠️',title:'Платёж не прошёл. Попробуй позже.'});
+        setDonateBusy(false);
+      });
+    }catch(e){
+      const code=e instanceof ApiError?e.code:'error';
+      toast({icon:'⚠️',title:code==='payment_unavailable'?'Оплата временно недоступна':'Не удалось создать счёт'});
+      setDonateBusy(false);
+    }
+  };
   const chooseTitle=async(id:string)=>{setTitleBusy(true);try{await api('/api/title/equip',{titleId:id});await refreshProfile();toast({icon:'🏷️',title:'Титул обновлён'});}catch{toast({icon:'⚠️',title:'Не удалось выбрать титул'});}finally{setTitleBusy(false)}};
   const copy = () => { navigator.clipboard?.writeText(p.id).then(() => toast({ icon: '📋', title: t('copied') })).catch(() => {}); };
   const items: [string, string | number][] = [
