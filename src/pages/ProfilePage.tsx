@@ -91,7 +91,10 @@ export function ProfilePage() {
         {p.username && <div className="muted">@{p.username}</div>}
         <button className="chip" onClick={copy} title={t('copied')}>{t('playerId')}: <b data-testid="player-id">{p.id}</b></button>
       </div>
-      <div className="wallet-card">🪙 <b>{p.coins.toLocaleString()}</b> <span>{t('coins')}</span></div>
+      <div className="wallet-card" style={{display:'flex',alignItems:'center',justifyContent:'center',gap:9}}>
+        🪙 <b>{p.coins.toLocaleString()}</b> <span>{t('coins')}</span>
+        <button type="button" aria-label="Купить монеты" title="Купить монеты" onClick={()=>document.querySelector('[data-testid="coin-shop"]')?.scrollIntoView({behavior:'smooth',block:'center'})} style={{marginLeft:4,width:30,height:30,border:0,borderRadius:10,background:'var(--accent,#c6e34b)',color:'#151515',fontSize:22,fontWeight:900,lineHeight:1,cursor:'pointer'}}>+</button>
+      </div>
       <div className="card" data-testid="coin-shop" style={{border:'1px solid rgba(198,227,75,.3)',background:'linear-gradient(135deg,rgba(198,227,75,.10),rgba(255,255,255,.025))'}}>
         <div style={{fontSize:16,fontWeight:900}}>🪙 КУПИТЬ МОНЕТЫ</div>
         <p className="hint" style={{margin:'7px 0 13px'}}>Выбери набор. Монеты поступят на баланс после подтверждения платежа.</p>
