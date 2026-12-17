@@ -41,7 +41,7 @@ export function PvpArenaPage(){
   },false);
   engine.current=eng;
   eng.setCosmetics(p.equippedCosmetics.shovel,p.equippedCosmetics.character,p.equippedCosmetics.background);
-  void eng.newRound('hard');
+  void eng.newRound('normal');
   return()=>{eng.destroy();if(engine.current===eng)engine.current=null;};
  },[m?.matchId,m?.status,p?.id,t]);
  const join=async()=>{setBusy(true);setErr('');try{const v=await api<Q>('/api/pvp/queue/join',{});setQ(v);if(v.matchId)await load(v.matchId);}catch(e:any){setErr(e?.code||t('pvpSearchError'));}finally{setBusy(false);}};
@@ -57,7 +57,7 @@ export function PvpArenaPage(){
  const player=[p.firstName,p.lastName].filter(Boolean).join(' ')||p.username||t('pvpPlayer');
  const canStrike=phase==='idle'&&remain>0&&m?.status==='active';
  return <section className="page pvp-page">
-  <div className="pvp-hero"><div className="pvp-hero-mark">⚔</div><small>LOPATA CHALLENGE <i/> COMPETITIVE <i/> {t('hard').toUpperCase()}</small><h1>{t('pvpArena')}</h1><p>{t('pvpTagline')}</p></div>
+  <div className="pvp-hero"><div className="pvp-hero-mark">⚔</div><small>LOPATA CHALLENGE <i/> COMPETITIVE</small><h1>{t('pvpArena')}</h1><p>{t('pvpTagline')}</p></div>
   <div className="pvp-self card"><div className="pvp-emblem">🪓</div><div className="pvp-self-info"><small>{t('pvpYourProfile')}</small><b>{player}</b><span>{rank(elo,t)}</span></div><div className="pvp-self-elo"><strong>{elo.toLocaleString()}</strong><small>{t('pvpElo')}</small></div></div>
   {!m&&<div className="pvp-search card"><div className="pvp-orb">⚔️</div><h2>{q.status==='searching'?t('pvpSearching'):t('pvpReady')}</h2><p>{q.status==='searching'?t('pvpSearchingDesc'):t('pvpReadyDesc')}</p>{q.status==='searching'?<><div className="pvp-pulse"><i/><i/><i/></div><button className="btn wide ghost" disabled={busy} onClick={cancel}>{t('pvpCancel')}</button></>:<button className="btn wide pvp-find" disabled={busy} onClick={join}>{busy?t('pvpConnecting'):'⚔️ '+t('pvpFind')}</button>}</div>}
   {m&&<div className="pvp-battle card">
