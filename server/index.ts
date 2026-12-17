@@ -61,6 +61,19 @@ async function requireAdmin(uid: number): Promise<void> {
 
 async function api(req: http.IncomingMessage, res: http.ServerResponse, url: URL) {
   const route = `${req.method} ${url.pathname}`;
+  if (route === 'GET /api/status') {
+    const maintenance = await pool.query('SELECT enabled,message FROM maintenance_mode WHERE id=1');
+    let isAdmin = false;
+    if (req.headers.authorization) {
+      try {
+        const uid = userFrom(req, {});
+        const user = await pool.query('SELECT telegram_id::text FROM users WHERE id=$1',[uid]);
+        isAdmin = !!user.rows[0] && config.adminTelegramIds.includes(String(user.rows[0].telegram_id));
+      } catch { /* unauthenticated visitors are treated as regular players */ }
+    }
+    return send(res,200,{maintenance:!!maintenance.rows[0]?.enabled && !isAdmin,message:maintenance.rows[0]?.message||'Идёт техническое обслуживание. Скоро вернёмся!'});
+  }
+
   if (route === 'GET /api/health') {
     await pool.query('SELECT 1');
     return send(res, 200, { ok: true });
