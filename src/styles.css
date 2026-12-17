@@ -65,6 +65,19 @@ main { padding: calc(10px + env(safe-area-inset-top, 0px)) 12px calc(var(--nav-h
 .link { color: var(--blue); text-decoration: underline; }
 .count { font-size: 14px; color: var(--muted); font-weight: 600; }
 .fatal { min-height: 100dvh; display: grid; place-content: center; gap: 12px; text-align: center; padding: 24px; }
+.maintenance-screen { min-height: 100vh; min-height: 100svh; min-height: 100dvh; display: grid; place-items: center; padding: max(22px, env(safe-area-inset-top)) 18px max(22px, env(safe-area-inset-bottom)); background: radial-gradient(ellipse at 50% 0%, rgba(155,220,75,.13), transparent 58%), #101a15; }
+.maintenance-card { width: 100%; max-width: 460px; padding: 28px 22px 22px; border: 1px solid rgba(190,235,105,.16); border-radius: 26px; background: linear-gradient(155deg, rgba(35,53,40,.98), rgba(20,31,26,.99)); box-shadow: 0 20px 60px rgba(0,0,0,.34), inset 0 1px 0 rgba(255,255,255,.045); text-align: center; }
+.maintenance-mark { width: 62px; height: 62px; display: grid; place-items: center; margin: 0 auto 15px; border-radius: 20px; background: rgba(190,235,105,.12); border: 1px solid rgba(190,235,105,.2); font-size: 30px; }
+.maintenance-kicker { color: #c4e982; font-size: 11px; font-weight: 900; letter-spacing: 2.4px; }
+.maintenance-title { display: block; margin: 7px 0 18px; font-size: clamp(23px, 6vw, 29px); line-height: 1.15; letter-spacing: -.5px; justify-content: center; }
+.maintenance-status { display: inline-flex; align-items: center; gap: 9px; padding: 9px 13px; border: 1px solid rgba(255,205,105,.2); border-radius: 999px; background: rgba(255,190,75,.09); color: #ffda91; font-size: 10px; font-weight: 800; letter-spacing: .65px; }
+.maintenance-dot { width: 7px; height: 7px; flex: none; border-radius: 50%; background: #ffc45c; box-shadow: 0 0 12px rgba(255,196,92,.8); }
+.maintenance-divider { height: 1px; margin: 20px 0 17px; background: linear-gradient(90deg, transparent, rgba(190,235,105,.3), transparent); }
+.maintenance-message { color: #edf2e9; font-size: 15px; line-height: 1.65; text-align: left; white-space: pre-wrap; overflow-wrap: anywhere; }
+.maintenance-footer { display: flex; align-items: flex-start; gap: 10px; margin-top: 21px; padding: 13px 14px; border-radius: 14px; background: rgba(255,255,255,.045); color: #aebbad; font-size: 12px; line-height: 1.5; text-align: left; }
+.maintenance-footer-icon { flex: none; font-size: 16px; }
+.maintenance-retry { min-height: 50px; margin-top: 18px; border-radius: 15px; background: linear-gradient(110deg, #d8fa78, #aee34c); color: #1c2b12; box-shadow: 0 4px 0 #719d2b, 0 9px 22px rgba(157,211,65,.18); font-size: 15px; }
+.maintenance-retry span { margin-left: 7px; font-size: 18px; }
 
 .seg { display: flex; background: var(--panel); border-radius: 14px; padding: 4px; gap: 4px; }
 .seg button { flex: 1; height: 36px; border-radius: 10px; color: var(--muted); font-weight: 600; font-size: 14px; }
