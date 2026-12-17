@@ -43,9 +43,28 @@ export async function upsertUser(u: TgUser): Promise<{ id: number; created: bool
   throw new ApiError(500, 'id_generation_failed');
 }
 
+
+const TITLE_DEFS = [
+  { id:'tester', label:'🧪 ТЕСТЕР', test:(s:any)=>s.isTester },
+  { id:'champion', label:'🏆 ЧЕМПИОН', test:(s:any)=>s.wins>=25 },
+  { id:'arena', label:'⚔️ ВОИН АРЕНЫ', test:(s:any)=>s.matches>=100 },
+  { id:'diamond', label:'💎 АЛМАЗ', test:(s:any)=>s.elo>=1800 },
+  { id:'sniper', label:'🎯 СНАЙПЕР', test:(s:any)=>s.hits>=1000 },
+  { id:'unstoppable', label:'🔥 НЕПОБЕДИМЫЙ', test:(s:any)=>s.bestWinStreak>=10 },
+  { id:'legend', label:'👑 ЛЕГЕНДА', test:(s:any)=>s.achievements>=15 },
+  { id:'veteran', label:'⭐ ВЕТЕРАН', test:(s:any)=>s.rounds>=100 },
+];
+function getUnlockedTitles(stats:any) { return TITLE_DEFS.filter(t=>t.test(stats)).map(({id,label})=>({id,label})); }
+export async function equipTitle(userId:number, titleId:string) {
+  const profile=await getProfile(userId);
+  if(titleId!=='none' && !profile.titles.some((t:any)=>t.id===titleId)) throw new ApiError(403,'title_locked');
+  await pool.query('UPDATE users SET selected_title=$2 WHERE id=$1',[userId,titleId==='none'?null:titleId]);
+  return getProfile(userId);
+}
+
 export async function getProfile(userId: number) {
   const r = await pool.query(
-    `SELECT u.public_id, u.referral_code, u.first_name, u.last_name, u.username, u.photo_url, u.language_code, u.created_at,
+    `SELECT u.public_id, u.referral_code, u.is_tester, u.selected_title, u.first_name, u.last_name, u.username, u.photo_url, u.language_code, u.created_at,
             s.hits, s.misses, s.best_streak, s.rounds_played, s.coins, s.play_time_ms,
             COALESCE(ps.elo,1000)::int AS pvp_elo, COALESCE(ps.peak_elo,1000)::int AS pvp_peak_elo,
             COALESCE(ps.wins,0)::int AS pvp_wins, COALESCE(ps.losses,0)::int AS pvp_losses,
@@ -66,6 +85,8 @@ export async function getProfile(userId: number) {
   const total = p.hits + p.misses;
   return {
     id: p.public_id,
+    titles: getUnlockedTitles({ isTester: p.is_tester, hits: Number(p.hits), bestStreak: Number(p.best_streak), elo: Number(p.pvp_elo), wins: Number(p.pvp_wins), matches: Number(p.pvp_matches), bestWinStreak: Number(p.pvp_best_win_streak), achievements: ach.rows.length, rounds: Number(p.rounds_played) }),
+    selectedTitle: p.selected_title || (p.is_tester ? 'tester' : null),
     referralCode: p.referral_code,
     firstName: p.first_name, lastName: p.last_name, username: p.username, photoUrl: p.photo_url,
     language: p.language_code, registeredAt: p.created_at,
