@@ -17,7 +17,10 @@ export function ProfilePage() {
   const { t, lang, setLang } = useT();
   const { auth, retry, refreshProfile } = useSession();
   const toast = useToast();
-  const [busy, setBusy] = useState(false);\n  const [pvpHistory,setPvpHistory]=useState<PvpHistoryMatch[]>([]);\n  const [historyLoading,setHistoryLoading]=useState(false);\n  useEffect(()=>{if(auth.status!=='ok')return;let live=true;setHistoryLoading(true);api<{matches:PvpHistoryMatch[]}>('/api/pvp/history').then(r=>{if(live)setPvpHistory(r.matches)}).catch(()=>{}).finally(()=>{if(live)setHistoryLoading(false)});return()=>{live=false}},[auth.status]);
+  const [busy, setBusy] = useState(false);
+  const [pvpHistory,setPvpHistory]=useState<PvpHistoryMatch[]>([]);
+  const [historyLoading,setHistoryLoading]=useState(false);
+  useEffect(()=>{if(auth.status!=='ok')return;let live=true;setHistoryLoading(true);api<{matches:PvpHistoryMatch[]}>('/api/pvp/history').then(r=>{if(live)setPvpHistory(r.matches)}).catch(()=>{}).finally(()=>{if(live)setHistoryLoading(false)});return()=>{live=false}},[auth.status]);
   const [titleBusy, setTitleBusy] = useState(false);
   const [donateBusy, setDonateBusy] = useState(false);
   const [fpsMenuOpen, setFpsMenuOpen] = useState(false);
