@@ -79,6 +79,11 @@ async function api(req: http.IncomingMessage, res: http.ServerResponse, url: URL
     if (!rateLimit('auth:' + clientIp(req), config.authRatePerSec, config.authBurst)) throw new svc.ApiError(429, 'rate_limited');
     const tgUser = validateInitData(body.initData, config.botToken, config.initDataMaxAgeSec);
     const { id, created } = await svc.upsertUser(tgUser);
+    const admin = config.adminTelegramIds.includes(String(tgUser.id));
+    const access = await pool.query('SELECT is_banned,ban_reason FROM users WHERE id=$1',[id]);
+    if (access.rows[0]?.is_banned && !admin) throw new svc.ApiError(403,'account_banned',{reason:access.rows[0].ban_reason||'Доступ ограничен администрацией'});
+    const maintenance = await pool.query('SELECT enabled,message FROM maintenance_mode WHERE id=1');
+    if (maintenance.rows[0]?.enabled && !admin) throw new svc.ApiError(503,'maintenance',{message:maintenance.rows[0].message});
     return send(res, 200, { token: signToken(id), created, profile: await svc.getProfile(id) });
   }
 
@@ -91,6 +96,11 @@ async function api(req: http.IncomingMessage, res: http.ServerResponse, url: URL
 
   const uid = userFrom(req, body);
   if (!rateLimit('u:' + uid, 25, 60)) throw new svc.ApiError(429, 'rate_limited');
+  const access = await pool.query('SELECT telegram_id::text,is_banned,ban_reason FROM users WHERE id=$1',[uid]);
+  const isAdmin = !!access.rows[0] && config.adminTelegramIds.includes(String(access.rows[0].telegram_id));
+  if (access.rows[0]?.is_banned && !isAdmin) throw new svc.ApiError(403,'account_banned',{reason:access.rows[0].ban_reason||'Доступ ограничен администрацией'});
+  const maintenance = await pool.query('SELECT enabled,message FROM maintenance_mode WHERE id=1');
+  if (maintenance.rows[0]?.enabled && !isAdmin) throw new svc.ApiError(503,'maintenance',{message:maintenance.rows[0].message});
 
 
   if (route === 'POST /api/title/equip') {
