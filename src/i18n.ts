@@ -37,6 +37,8 @@ const uk = {
   left: 'Ліворуч',
   right: 'Праворуч',
   navGame: 'ГРА',
+  PVP: 'PVP',
+  promoApprovedStatus: 'Підтверджено',
   navRating: 'РЕЙТИНГ',
   navProfile: 'ПРОФІЛЬ',
   navAch: 'ДОСЯГНЕННЯ',
