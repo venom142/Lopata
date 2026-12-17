@@ -492,6 +492,35 @@ async function pvpFinishIfDue(db: PoolClient, matchId: string) {
   return (await db.query('SELECT * FROM pvp_matches WHERE id=$1',[matchId])).rows[0];
 }
 
+export async function pvpCreateInvite(userId:number) {
+  return tx(async db=>{
+    await db.query("UPDATE pvp_invites SET status='expired' WHERE status='pending' AND expires_at<=now()");
+    const active=await db.query("SELECT 1 FROM pvp_matches WHERE status='active' AND (player1_id=$1 OR player2_id=$1) LIMIT 1",[userId]);
+    if(active.rowCount)throw new ApiError(409,'pvp_already_in_match');
+    await db.query("UPDATE pvp_invites SET status='cancelled' WHERE inviter_id=$1 AND status='pending'",[userId]);
+    const code=Array.from({length:8},()=> 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[randomInt(32)]).join('');
+    const r=await db.query("INSERT INTO pvp_invites(code,inviter_id) VALUES($1,$2) RETURNING code,expires_at",[code,userId]);
+    return {code:r.rows[0].code,expiresAt:r.rows[0].expires_at};
+  });
+}
+
+export async function pvpAcceptInvite(userId:number,code:string) {
+  const normalized=String(code||'').trim().toUpperCase();
+  if(!/^[A-HJ-NP-Z2-9]{8}$/.test(normalized))throw new ApiError(400,'bad_invite_code');
+  return tx(async db=>{
+    const r=await db.query("SELECT * FROM pvp_invites WHERE code=$1 FOR UPDATE",[normalized]);
+    if(!r.rowCount)throw new ApiError(404,'pvp_invite_not_found');
+    const invite=r.rows[0];
+    if(Number(invite.inviter_id)===userId)throw new ApiError(400,'pvp_invite_self');
+    if(invite.status!=='pending'||new Date(invite.expires_at).getTime()<=Date.now())throw new ApiError(410,'pvp_invite_expired');
+    const active=await db.query("SELECT 1 FROM pvp_matches WHERE status='active' AND (player1_id=ANY($1::bigint[])) LIMIT 1",[[userId,invite.inviter_id]]);
+    if(active.rowCount)throw new ApiError(409,'pvp_already_in_match');
+    const match=await db.query("INSERT INTO pvp_matches(player1_id,player2_id) VALUES($1,$2) RETURNING id",[invite.inviter_id,userId]);
+    await db.query("UPDATE pvp_invites SET status='accepted',invitee_id=$2,match_id=$3,accepted_at=now() WHERE id=$1",[invite.id,userId,match.rows[0].id]);
+    return {status:'matched',matchId:match.rows[0].id};
+  });
+}
+
 export async function pvpHistory(userId:number) {
   const r=await pool.query(
     `SELECT m.id,m.status,m.started_at,m.finished_at,m.hits1,m.hits2,m.winner_id,m.elo_delta1,m.elo_delta2,
