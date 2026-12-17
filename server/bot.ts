@@ -193,6 +193,58 @@ export async function notifyAdSubmission(submissionId: number): Promise<void> {
   const message='📢 НОВАЯ ЗАЯВКА НА РЕКЛАМУ #'+p.id+'\n\nИгрок: '+(p.first_name||p.username||'Игрок')+'\nПлатформа: '+p.platform+'\nЗаявлено просмотров: '+p.claimed_views+'\nСсылка: '+p.url+'\n\nПроверить: /review '+p.id+' ФАКТИЧЕСКИЕ_ПРОСМОТРЫ\nОтклонить: /reject '+p.id;
   await Promise.all(config.adminTelegramIds.map(id=>tg('sendMessage',{chat_id:id,text:message,disable_web_page_preview:true}).catch(e=>console.error('[bot] ad notification',e.message))));
 }
+export async function createDonationInvoice(payload: string, stars: number): Promise<string> {
+  return tg<string>('createInvoiceLink', {
+    title: 'Поддержка игры',
+    description: 'Добровольное пожертвование на развитие Лопата Challenge.',
+    payload,
+    currency: 'XTR',
+    prices: [{ label: 'Поддержка проекта', amount: stars }],
+    provider_token: '',
+  });
+}
+
+async function handleDonationUpdate(update: any): Promise<boolean> {
+  if (update.pre_checkout_query) {
+    const q = update.pre_checkout_query;
+    const r = await pool.query(
+      `SELECT d.payload FROM donation_orders d
+       JOIN users u ON u.id=d.user_id
+       WHERE d.payload=$1 AND u.telegram_id=$2 AND d.stars=$3 AND d.status='pending'`,
+      [String(q.invoice_payload || ''), String(q.from?.id || ''), Number(q.total_amount)],
+    );
+    const valid = !!r.rowCount && q.currency === 'XTR';
+    await tg('answerPreCheckoutQuery', {
+      pre_checkout_query_id: q.id,
+      ok: valid,
+      ...(!valid ? { error_message: 'Счёт недействителен. Создай новый.' } : {}),
+    });
+    return true;
+  }
+  const m = update.message;
+  const payment = m?.successful_payment;
+  if (!payment) return false;
+  const result = await pool.query(
+    `UPDATE donation_orders d
+     SET status='paid', telegram_charge_id=$4, paid_at=now()
+     FROM users u
+     WHERE d.payload=$1 AND d.user_id=u.id AND u.telegram_id=$2
+       AND d.stars=$3 AND d.status='pending'
+     RETURNING d.stars`,
+    [String(payment.invoice_payload || ''), String(m.from?.id || ''), Number(payment.total_amount), String(payment.telegram_payment_charge_id || '')],
+  );
+  if (result.rowCount) {
+    await tg('sendMessage', {
+      chat_id: m.chat.id,
+      text: '💚 Спасибо за поддержку Лопата Challenge!\n\nТвоё пожертвование получено. Оно поможет развитию игры. Спасибо!',
+    }).catch((e) => console.error('[donation] thank-you message failed:', e.message));
+    console.log('[donation] payment received:', Number(result.rows[0].stars), 'XTR');
+  } else {
+    console.error('[donation] payment did not match a pending order:', payment.invoice_payload);
+  }
+  return true;
+}
+
 export async function notifyAdResult(userId:number, approved:boolean, views:number, reward:number):Promise<void>{
   const r=await pool.query('SELECT telegram_id::text FROM users WHERE id=$1',[userId]);
   if(!r.rowCount)return;
@@ -200,6 +252,7 @@ export async function notifyAdResult(userId:number, approved:boolean, views:numb
   await tg('sendMessage',{chat_id:r.rows[0].telegram_id,text:message}).catch(e=>console.error('[bot] player ad notification',e.message));
 }
 async function handleUpdate(u: any, url: string) {
+  if (await handleDonationUpdate(u)) return;
   if(u.callback_query){const q=u.callback_query;if(!adminOnly(q.from?.id)){void tg('answerCallbackQuery',{callback_query_id:q.id,text:'Нет доступа',show_alert:true}).catch(()=>{});return;}void tg('answerCallbackQuery',{callback_query_id:q.id}).catch(()=>{});void adminCallback(q).catch(e=>console.error('[bot] callback',e.message));return;}
   const m=u.message;if(!m?.text)return;
   if(adminOnly(m.from?.id)&&m.reply_to_message?.text?.startsWith('🔎 ВВЕДИ НИК')){const q=String(m.text||'').trim().replace(/^@/,'').slice(0,80);if(!q){void adminSend(m.chat.id,'Введи поисковый запрос.');return;}const like='%'+q+'%';void pool.query("SELECT u.id,u.first_name,u.username,u.public_id,s.coins FROM users u JOIN user_stats s ON s.user_id=u.id WHERE u.first_name ILIKE $1 OR COALESCE(u.username,'') ILIKE $1 OR u.telegram_id::text ILIKE $1 OR u.public_id ILIKE $1 OR u.id::text=$2 ORDER BY u.last_seen_at DESC LIMIT 8",[like,q]).then(r=>{const kb=r.rows.map((p:any)=>[{text:(p.first_name||p.username||'Игрок')+' · '+p.coins+' 🪙',callback_data:'adm:player:'+p.id}]);kb.push([{text:'🔎 Искать снова',callback_data:'adm:playersearch'}],[{text:'⬅️ К игрокам',callback_data:'adm:players'}]);return adminSend(m.chat.id,r.rowCount?'🔎 РЕЗУЛЬТАТЫ ПОИСКА — выбери игрока:':'Игрок не найден.',{inline_keyboard:kb});}).catch(e=>adminSend(m.chat.id,'⚠️ Ошибка поиска: '+String(e.message||'').slice(0,150)));return;}
@@ -254,7 +307,7 @@ async function loop(url: string) {
         .catch((e) => console.error('[bot] menu button', e.message));
       let offset = 0;
       for (;;) {
-        const updates: any[] = await tg('getUpdates', { offset, timeout: 25, allowed_updates: ['message','callback_query'] });
+        const updates: any[] = await tg('getUpdates', { offset, timeout: 25, allowed_updates: ['message','callback_query','pre_checkout_query'] });
         for (const u of updates) { offset = u.update_id + 1; void handleUpdate(u, url).catch(e=>console.error('[bot] update handler',e?.message||e)); }
         if (!updates.length && API.includes('127.0.0.1')) await sleep(100); // keeps fake test servers calm
       }
