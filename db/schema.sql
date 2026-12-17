@@ -247,3 +247,13 @@ CREATE INDEX IF NOT EXISTS pvp_queue_joined_idx ON pvp_queue(joined_at ASC);
 -- Player titles. Tester status is controlled only by the admin API.
 ALTER TABLE users ADD COLUMN IF NOT EXISTS is_tester BOOLEAN NOT NULL DEFAULT FALSE;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS selected_title TEXT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS is_banned BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS ban_reason TEXT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS banned_at TIMESTAMPTZ;
+CREATE TABLE IF NOT EXISTS maintenance_mode (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  enabled BOOLEAN NOT NULL DEFAULT FALSE,
+  message TEXT NOT NULL DEFAULT 'Идёт техническое обслуживание. Скоро вернёмся!',
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+INSERT INTO maintenance_mode(id,enabled,message) VALUES(1,FALSE,'Идёт техническое обслуживание. Скоро вернёмся!') ON CONFLICT(id) DO NOTHING;
