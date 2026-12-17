@@ -6,7 +6,7 @@ import { assertConfig, config } from './config';
 import { migrate, pool, tx } from './db';
 import { AuthError, rateLimit, signToken, validateInitData, verifyToken } from './security';
 import * as svc from './service';
-import { startBot, notifyAdSubmission, notifyAdResult, notifyPromoCreated, notifyPromoUpdated, createDonationInvoice } from './bot';
+import { startBot, notifyAdSubmission, notifyAdResult, notifyPromoCreated, notifyPromoUpdated, createCoinPurchaseInvoice } from './bot';
 
 const MIME: Record<string, string> = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
@@ -117,21 +117,18 @@ async function api(req: http.IncomingMessage, res: http.ServerResponse, url: URL
   if (maintenance.rows[0]?.enabled && !isAdmin) throw new svc.ApiError(503,'maintenance',{message:maintenance.rows[0].message});
 
 
-  if (route === 'POST /api/donate/invoice') {
-    const stars = Number(body.stars);
-    if (![15, 50, 100].includes(stars)) throw new svc.ApiError(400, 'bad_donation_amount');
-    const payload = 'donate_' + randomUUID();
-    await pool.query(
-      "INSERT INTO donation_orders(payload,user_id,stars,status) VALUES($1,$2,$3,'pending')",
-      [payload, uid, stars],
-    );
+  if (route === 'POST /api/coins/purchase/invoice') {
+    const stars=Number(body.stars), packs:Record<number,number>={15:1500,50:6000,100:15000}, coins=packs[stars];
+    if(!coins)throw new svc.ApiError(400,'bad_coin_pack');
+    const payload='coins_'+randomUUID();
+    await pool.query("INSERT INTO coin_purchase_orders(payload,user_id,stars,coins,status) VALUES($1,$2,$3,$4,'pending')",[payload,uid,stars,coins]);
     try {
-      const invoiceUrl = await createDonationInvoice(payload, stars);
-      return send(res, 200, { invoiceUrl, stars });
-    } catch (e: any) {
-      await pool.query("UPDATE donation_orders SET status='failed' WHERE payload=$1 AND status='pending'", [payload]);
-      console.error('[donation] invoice creation failed:', e?.message || e);
-      throw new svc.ApiError(502, 'payment_unavailable');
+      const invoiceUrl=await createCoinPurchaseInvoice(payload,stars,coins);
+      return send(res,200,{invoiceUrl,stars,coins});
+    } catch(e:any) {
+      await pool.query("UPDATE coin_purchase_orders SET status='failed' WHERE payload=$1 AND status='pending'",[payload]);
+      console.error('[coin-shop] invoice creation failed:',e?.message||e);
+      throw new svc.ApiError(502,'payment_unavailable');
     }
   }
 
