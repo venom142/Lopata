@@ -17,7 +17,10 @@ export function PvpArenaPage(){
  const [q,setQ]=useState<Q>({status:'idle'});
  const [m,setM]=useState<M|null>(null);
  const [busy,setBusy]=useState(false);
- const [err,setErr]=useState('');\n const [inviteCode,setInviteCode]=useState('');\n const [myInvite,setMyInvite]=useState('');\n const [inviteBusy,setInviteBusy]=useState(false);
+ const [err,setErr]=useState('');
+ const [inviteCode,setInviteCode]=useState('');
+ const [myInvite,setMyInvite]=useState('');
+ const [inviteBusy,setInviteBusy]=useState(false);
  const [remain,setRemain]=useState(90);
  const [phase,setPhase]=useState<Phase>('loading');
  const [local,setLocal]=useState<Counters>({hits:0,misses:0,streak:0});
