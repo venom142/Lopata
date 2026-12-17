@@ -156,7 +156,10 @@ async function api(req: http.IncomingMessage, res: http.ServerResponse, url: URL
     const q = await pool.query('SELECT 1 FROM pvp_queue WHERE user_id=$1',[uid]);
     return send(res,200,{status:q.rowCount?'searching':'idle'});
   }
-  if (route === 'GET /api/pvp/history') {\n    return send(res,200,await svc.pvpHistory(uid));\n  }\n  if (route === 'GET /api/pvp/match') {
+  if (route === 'GET /api/pvp/history') {
+    return send(res,200,await svc.pvpHistory(uid));
+  }
+  if (route === 'GET /api/pvp/match') {
     const matchId=String(url.searchParams.get('id')||'');
     return send(res,200,await svc.pvpMatchState(uid,matchId));
   }
