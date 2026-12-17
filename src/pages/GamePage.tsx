@@ -15,7 +15,7 @@ const loadDiff = (): Difficulty => {
   return 'hard';
 };
 
-export function GamePage({ active }: { active: boolean }) {
+export function GamePage({ active, onBuyCoins }: { active: boolean; onBuyCoins: () => void }) {
   const { t } = useT();
   const { auth, refreshProfile } = useSession();
   const toast = useToast();
@@ -144,7 +144,7 @@ export function GamePage({ active }: { active: boolean }) {
         </div>
       </div>
       <div className="panel">
-        {auth.status === "ok" && <div className="game-wallet">🪙 {auth.profile.coins.toLocaleString()}</div>}
+        {auth.status === "ok" && <div className="game-wallet">🪙 {auth.profile.coins.toLocaleString()} <button type="button" className="wallet-plus" aria-label="Купить монеты" title="Купить монеты" onClick={onBuyCoins}>+</button></div>}
         <div className="hud" role="status">
           <span>{t('hits')}: <b className="c-green">{counters.hits}</b></span>
           <span>{t('streak')}: <b className="c-amber">{counters.streak}</b></span>
