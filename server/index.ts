@@ -92,6 +92,13 @@ async function api(req: http.IncomingMessage, res: http.ServerResponse, url: URL
   const uid = userFrom(req, body);
   if (!rateLimit('u:' + uid, 25, 60)) throw new svc.ApiError(429, 'rate_limited');
 
+
+  if (route === 'POST /api/title/equip') {
+    const titleId = String(body.titleId || '');
+    if (titleId.length > 32) throw new svc.ApiError(400,'bad_title');
+    return send(res,200,{profile:await svc.equipTitle(uid,titleId)});
+  }
+
   if (route === 'POST /api/pvp/queue/join') {
     return send(res, 200, await svc.pvpJoinQueue(uid));
   }
@@ -193,7 +200,7 @@ async function api(req: http.IncomingMessage, res: http.ServerResponse, url: URL
         FROM users u LEFT JOIN user_stats s ON s.user_id=u.id
         LEFT JOIN LATERAL (SELECT COALESCE(SUM(GREATEST(0, EXTRACT(EPOCH FROM (COALESCE(r.paused_at,r.last_activity_at)-r.started_at))*1000-r.paused_total_ms)),0)::bigint AS ms
           FROM rounds r WHERE r.user_id=u.id AND r.status='active') active ON TRUE`),
-      pool.query(`SELECT u.id, u.telegram_id::text AS telegram_id, u.public_id, u.first_name, u.last_name, u.username,
+      pool.query(`SELECT u.id, u.telegram_id::text AS telegram_id, u.public_id, u.first_name, u.last_name, u.username, u.is_tester,
         u.created_at, u.last_seen_at, s.coins, s.hits, s.misses, s.best_streak, s.rounds_played,
         s.play_time_ms + COALESCE(active.ms,0) AS play_time_ms,
         (SELECT COUNT(*)::int FROM achievements a WHERE a.user_id=u.id) AS achievements
@@ -239,6 +246,16 @@ async function api(req: http.IncomingMessage, res: http.ServerResponse, url: URL
     });
     await notifyAdResult(result.userId,approve,approve?verifiedViews:0,result.reward);
     return send(res, 200, {ok:true,reward:result.reward});
+  }
+
+
+  if (route === 'POST /api/admin/title/tester') {
+    await requireAdmin(uid);
+    const targetId=Number(body.userId), enabled=body.enabled===true;
+    if(!Number.isSafeInteger(targetId)||targetId<=0) throw new svc.ApiError(400,'bad_input');
+    const changed=await pool.query('UPDATE users SET is_tester=$2, selected_title=CASE WHEN $2 THEN COALESCE(selected_title,\'tester\') WHEN selected_title=\'tester\' THEN NULL ELSE selected_title END WHERE id=$1 RETURNING id,is_tester',[targetId,enabled]);
+    if(!changed.rowCount) throw new svc.ApiError(404,'player_not_found');
+    return send(res,200,{ok:true,isTester:changed.rows[0].is_tester});
   }
 
   if (route === 'POST /api/admin/coins') {
