@@ -43,9 +43,9 @@ export function App() {
   return (
     <div className="app">
       <main>
-        <div className={'tab' + (tab === 'game' ? ' show' : '')}><GamePage active={tab === 'game'} /></div>
+        <div className={'tab' + (tab === 'game' ? ' show' : '')}><GamePage active={tab === 'game'} onBuyCoins={() => setTab('profile')} /></div>
         {tab === 'pvp' && <PvpArenaPage />}
-        {tab === 'shop' && <ShopPage />}
+        {tab === 'shop' && <ShopPage onBuyCoins={() => setTab('profile')} />}
         {tab === 'rating' && <LeaderboardPage />}
         {tab === 'profile' && <ProfilePage />}
         {tab === 'ach' && <AchievementsPage />}
