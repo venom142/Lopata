@@ -286,3 +286,20 @@ CREATE TABLE IF NOT EXISTS coin_purchase_orders (
   paid_at TIMESTAMPTZ
 );
 CREATE INDEX IF NOT EXISTS coin_purchase_orders_user_idx ON coin_purchase_orders(user_id,created_at DESC);
+
+
+-- Private friend duel invitations. Codes are single-use and expire automatically.
+CREATE TABLE IF NOT EXISTS pvp_invites (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  code TEXT NOT NULL UNIQUE,
+  inviter_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  invitee_id BIGINT REFERENCES users(id) ON DELETE CASCADE,
+  status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','accepted','expired','cancelled')),
+  match_id UUID REFERENCES pvp_matches(id) ON DELETE SET NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  expires_at TIMESTAMPTZ NOT NULL DEFAULT now()+interval '10 minutes',
+  accepted_at TIMESTAMPTZ,
+  CHECK (invitee_id IS NULL OR inviter_id<>invitee_id)
+);
+CREATE INDEX IF NOT EXISTS pvp_invites_inviter_idx ON pvp_invites(inviter_id,created_at DESC);
+CREATE INDEX IF NOT EXISTS pvp_invites_expiry_idx ON pvp_invites(status,expires_at);
