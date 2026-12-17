@@ -6,7 +6,7 @@ import { DICT, LangCtx, detectLang, type Key, type Lang } from './i18n';
 export type AuthState =
   | { status: 'loading' }
   | { status: 'guest' }                       // opened outside Telegram: playable, nothing is saved
-  | { status: 'error'; code: string }
+  | { status: 'error'; code: string; message?: string }
   | { status: 'ok'; profile: Profile };
 
 interface Session { auth: AuthState; refreshProfile(): Promise<void>; retry(): void }
@@ -25,7 +25,14 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     let alive = true;
     (async () => {
       const initData = getInitData();
-      if (!initData) { setAuth({ status: 'guest' }); return; }
+      try {
+        const status = await api<{maintenance:boolean;message?:string}>('/api/status');
+        if (status.maintenance) {
+          if (alive) setAuth({status:'error',code:'maintenance',message:status.message});
+          return;
+        }
+      } catch { /* a status-check network failure must not block login */ }
+      if (!initData) { if (alive) setAuth({ status: 'guest' }); return; }
       try {
         const r = await api<{ token: string; profile: Profile }>('/api/auth', { initData });
         if (!alive) return;
@@ -44,11 +51,41 @@ export function SessionProvider({ children }: { children: ReactNode }) {
           }
         }
       } catch (e) {
-        if (alive) setAuth({ status: 'error', code: e instanceof ApiError ? e.code : 'error' });
+        if (alive) setAuth({ status: 'error', code: e instanceof ApiError ? e.code : 'error', message: e instanceof ApiError ? String(e.data?.message || e.data?.reason || '') : '' });
       }
     })();
     return () => { alive = false; };
   }, [attempt]);
+
+  // Keep the whole Mini App locked during maintenance, including sessions that were already open.
+  useEffect(() => {
+    let alive = true;
+    let checking = false;
+    const check = async () => {
+      if (!alive || checking) return;
+      checking = true;
+      try {
+        const status = await api<{maintenance:boolean;message?:string}>('/api/status');
+        if (!alive) return;
+        if (status.maintenance) {
+          setAuth((current) => current.status === 'error' && current.code === 'maintenance'
+            ? current
+            : {status:'error',code:'maintenance',message:status.message});
+        } else {
+          setAuth((current) => {
+            if (current.status === 'error' && current.code === 'maintenance') {
+              setAttempt((n) => n + 1);
+              return {status:'loading'};
+            }
+            return current;
+          });
+        }
+      } catch { /* status endpoint failures do not lock out players */ }
+      finally { checking = false; }
+    };
+    const timer = window.setInterval(() => { void check(); }, 3000);
+    return () => { alive = false; window.clearInterval(timer); };
+  }, []);
 
   const refreshProfile = useCallback(async () => {
     try {
