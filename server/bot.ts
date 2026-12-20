@@ -97,7 +97,7 @@ export async function notifyPromoUpdated(promoId:number, forcedStatus?:string):P
 }
 
 const adminOnly = (id: unknown) => config.adminTelegramIds.includes(String(id ?? ''));
-const adminMenu = {inline_keyboard:[[{text:'📊 Статистика',callback_data:'adm:stats'}],[{text:'👥 Игроки',callback_data:'adm:players'},{text:'🏷️ Титулы',callback_data:'adm:titles'}],[{text:'🛠️ Техперерыв',callback_data:'adm:maintenance'},{text:'🎟️ Промокоды',callback_data:'adm:promos'}],[{text:'🔥 События',callback_data:'adm:event'},{text:'📢 Реклама',callback_data:'adm:ads'}],[{text:'📜 История',callback_data:'adm:history'}]]};
+const adminMenu = {inline_keyboard:[[{text:'🟢 Кто сейчас играет',callback_data:'adm:live'}],[{text:'📊 Статистика',callback_data:'adm:stats'}],[{text:'👥 Игроки',callback_data:'adm:players'},{text:'🏷️ Титулы',callback_data:'adm:titles'}],[{text:'🛠️ Техперерыв',callback_data:'adm:maintenance'},{text:'🎟️ Промокоды',callback_data:'adm:promos'}],[{text:'🔥 События',callback_data:'adm:event'},{text:'📢 Реклама',callback_data:'adm:ads'}],[{text:'📜 История',callback_data:'adm:history'}]]};
 const backMenu = {inline_keyboard:[[{text:'⬅️ В меню',callback_data:'adm:home'}]]};
 async function adminSend(chat:number,text:string,markup?:unknown){return tg('sendMessage',{chat_id:chat,text,...(markup?{reply_markup:markup}:{})});}
 async function adminEdit(chat:number,msg:number,text:string,markup:unknown=backMenu){return tg('editMessageText',{chat_id:chat,message_id:msg,text,reply_markup:markup});}
@@ -129,6 +129,46 @@ if(d==='adm:maintenance:on'||d==='adm:maintenance:off'){const enabled=d.endsWith
 if(d==='adm:maintenance:text')return adminSend(chat,'✏️ Отправь новое сообщение, которое увидят игроки во время технического перерыва (до 4000 символов). Ответь на это сообщение.',{force_reply:true,selective:true});
 if(d==='adm:titles'){const r=await pool.query("SELECT COUNT(*)::int total,COUNT(*) FILTER(WHERE is_tester)::int testers FROM users");return adminEdit(chat,msg,'🏷️ УПРАВЛЕНИЕ ТИТУЛАМИ\n\nВсего игроков: '+r.rows[0].total+'\nТестеров: '+r.rows[0].testers+'\n\nТитул ТЕСТЕР выдаётся в карточке игрока. Остальные титулы открываются автоматически за игровые достижения.',{inline_keyboard:[[{text:'👥 Найти игрока',callback_data:'adm:playersearch'}],[{text:'⬅️ В меню',callback_data:'adm:home'}]]});}
 if(d.startsWith('adm:tester:')){const id=Number(d.split(':')[2]);if(!Number.isSafeInteger(id)||id<1)return adminEdit(chat,msg,'Некорректный игрок.');const r=await pool.query("UPDATE users SET is_tester=NOT is_tester,selected_title=CASE WHEN NOT is_tester THEN COALESCE(selected_title,'tester') WHEN selected_title='tester' THEN NULL ELSE selected_title END WHERE id=$1 RETURNING is_tester",[id]);if(!r.rowCount)return adminEdit(chat,msg,'Игрок не найден.');return adminCallback({...q,data:'adm:player:'+id});}
+if(d==='adm:live'){
+ const r=await pool.query(`
+   SELECT u.id,u.telegram_id::text,u.public_id,u.first_name,u.last_name,u.username,u.last_seen_at,
+          COALESCE(ps.elo,1000)::int AS elo,
+          CASE
+            WHEN pm.id IS NOT NULL THEN '⚔️ PVP-дуэль'
+            WHEN pq.user_id IS NOT NULL THEN '🔎 Поиск PVP'
+            WHEN rr.id IS NOT NULL AND rr.paused_at IS NOT NULL THEN '⏸️ Пауза'
+            WHEN rr.id IS NOT NULL THEN '⛏️ Обычная игра'
+            ELSE '📱 В меню игры'
+          END AS activity,
+          rr.difficulty,rr.hits,rr.strikes,rr.started_at
+     FROM users u
+     LEFT JOIN LATERAL (
+       SELECT id,difficulty,hits,strikes,started_at,paused_at
+         FROM rounds WHERE user_id=u.id AND status='active'
+          AND last_activity_at>now()-interval '45 seconds'
+        ORDER BY started_at DESC LIMIT 1
+     ) rr ON TRUE
+     LEFT JOIN LATERAL (
+       SELECT id FROM pvp_matches
+        WHERE status='active' AND ends_at>now()
+          AND (player1_id=u.id OR player2_id=u.id)
+        ORDER BY started_at DESC LIMIT 1
+     ) pm ON TRUE
+     LEFT JOIN pvp_queue pq ON pq.user_id=u.id
+     LEFT JOIN pvp_stats ps ON ps.user_id=u.id
+    WHERE u.last_seen_at>now()-interval '20 seconds'
+    ORDER BY u.last_seen_at DESC LIMIT 50
+ `);
+ const rows=r.rows;
+ const lines=rows.map((p:any,i:number)=>{
+   const name=[p.first_name,p.last_name].filter(Boolean).join(' ')|| (p.username?'@'+p.username:'Игрок');
+   const handle=p.username?' (@'+p.username+')':'';
+   const extra=p.activity==='⛏️ Обычная игра'||p.activity==='⏸️ Пауза'?' · '+String(p.difficulty||'').toUpperCase()+' · '+p.hits+'/'+p.strikes:'';
+   return (i+1)+'. '+p.activity+'\n'+name+handle+'\n🆔 '+p.public_id+' · TG '+p.telegram_id+extra+'\n';
+ });
+ const text='🟢 КТО СЕЙЧАС В ИГРЕ\n━━━━━━━━━━━━━━━━━━\nОнлайн прямо сейчас: '+rows.length+'\nОкно активности: последние 20 секунд.\n\n'+(lines.join('\n')||'Сейчас активных игроков нет.')+'\n\nОбнови список кнопкой ниже.';
+ return adminEdit(chat,msg,text,{inline_keyboard:[[{text:'🔄 Обновить',callback_data:'adm:live'}],[{text:'⬅️ В меню',callback_data:'adm:home'}]]});
+}
 if(d==='adm:stats'){const a=await pool.query("SELECT COUNT(*)::int n,COUNT(*) FILTER(WHERE last_seen_at>now()-interval '5 minutes')::int active,COUNT(*) FILTER(WHERE created_at>=date_trunc('day',now()))::int today FROM users");const b=await pool.query('SELECT COALESCE(SUM(hits),0)::bigint h,COALESCE(SUM(misses),0)::bigint m,COALESCE(SUM(coins),0)::bigint c FROM user_stats');return adminEdit(chat,msg,'📊 СТАТИСТИКА\n\nИгроков: '+a.rows[0].n+'\nАктивны за 5 минут: '+a.rows[0].active+'\nНовых сегодня: '+a.rows[0].today+'\nПопаданий: '+b.rows[0].h+'\nПромахов: '+b.rows[0].m+'\nМонет: '+b.rows[0].c);}
 if(d==='adm:players')return adminEdit(chat,msg,'👥 УПРАВЛЕНИЕ ИГРОКАМИ\n\nНайди игрока по нику, Telegram ID или SC-ID. После поиска можно открыть профиль и изменить баланс кнопками.',{inline_keyboard:[[{text:'🔎 Найти игрока',callback_data:'adm:playersearch'}],[{text:'⬅️ В меню',callback_data:'adm:home'}]]});
 if(d==='adm:playersearch')return adminSend(chat,'🔎 ВВЕДИ НИК, @USERNAME, TELEGRAM ID ИЛИ SC-ID. Ответь на это сообщение.',{force_reply:true,selective:true});
