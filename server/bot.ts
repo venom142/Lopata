@@ -145,7 +145,7 @@ if(d==='adm:live'){
      LEFT JOIN LATERAL (
        SELECT id,difficulty,hits,strikes,started_at,paused_at
          FROM rounds WHERE user_id=u.id AND status='active'
-          AND last_activity_at>now()-interval '45 seconds'
+          AND (paused_at IS NOT NULL OR last_activity_at>now()-interval '45 seconds')
         ORDER BY started_at DESC LIMIT 1
      ) rr ON TRUE
      LEFT JOIN LATERAL (
@@ -157,7 +157,7 @@ if(d==='adm:live'){
      LEFT JOIN pvp_queue pq ON pq.user_id=u.id
      LEFT JOIN pvp_stats ps ON ps.user_id=u.id
     WHERE u.last_seen_at>now()-interval '20 seconds'
-    ORDER BY u.last_seen_at DESC LIMIT 50
+    ORDER BY u.last_seen_at DESC LIMIT 20
  `);
  const rows=r.rows;
  const lines=rows.map((p:any,i:number)=>{
